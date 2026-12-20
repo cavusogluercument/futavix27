@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><OutputType>Exe</OutputType></PropertyGroup><ItemGroup><ProjectReference Include="../Futavix.Core/Futavix.Core.csproj" /><ProjectReference Include="../Futavix.MatchEngine/Futavix.MatchEngine.csproj" /></ItemGroup></Project>
