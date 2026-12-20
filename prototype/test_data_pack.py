@@ -1,0 +1,80 @@
+import json, sqlite3, tempfile, unittest
+from pathlib import Path
+from dataclasses import asdict
+from contextlib import closing
+from collections import Counter
+from data_pack import example_pack,parse_pack,start_career,load_pack
+from api_football_import import convert
+from engine import Career
+from storage import save_sqlite,load_career
+
+class DataPackTests(unittest.TestCase):
+    def setUp(self):self.raw=example_pack()
+    def test_pack_selection_and_season(self):
+        pack=parse_pack(self.raw)
+        for c in pack['clubs']:
+            s=start_career(pack,c['id'])
+            self.assertEqual(s.club,c['name'])
+            self.assertEqual(len(s.schedule),6)
+            self.assertEqual(len(Counter(p for week in s.schedule for p in week)),12)
+            self.assertTrue(all(p.source_id for p in s.players))
+            for _ in range(6):
+                r=s.simulate();self.assertTrue(all(n in s.club_strengths for _,n,_ in r['events']))
+            self.assertTrue(s.finished);self.assertEqual(len(s.results),12)
+            s.next_season()
+            self.assertEqual(set(s.standings),set(s.club_strengths));self.assertEqual(len(s.archives),1)
+    def test_pack_save_roundtrip(self):
+        s=start_career(parse_pack(self.raw),self.raw['clubs'][2]['id']);s.simulate()
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'s.sqlite';save_sqlite(s,p);b=load_career(p)
+            self.assertEqual(json.loads(json.dumps(asdict(s))),json.loads(json.dumps(asdict(b))))
+            self.assertEqual(b.simulate(),s.simulate())
+    def test_legacy_sqlite_v1(self):
+        s=Career()
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'v1.sqlite';save_sqlite(s,p)
+            with closing(sqlite3.connect(p)) as db:
+                with db:
+                    db.execute('ALTER TABLE players DROP COLUMN source_id')
+                    db.execute("DELETE FROM meta WHERE key IN ('club','league_name','club_strengths','data_manifest')")
+                    db.execute('PRAGMA user_version=1')
+            b=load_career(p);self.assertEqual(json.loads(json.dumps(asdict(s))),json.loads(json.dumps(asdict(b))))
+            save_sqlite(b,p)
+            with closing(sqlite3.connect(p)) as db:self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0],2)
+    def test_pack_file(self):
+        p=Path(__file__).resolve().parent.parent/'examples'/'fictional-data-pack.json'
+        self.assertEqual(load_pack(p)['league'],self.raw['league'])
+    def test_duplicate_player(self):
+        self.raw['clubs'][1]['players'][0]['id']=self.raw['clubs'][0]['players'][0]['id']
+        with self.assertRaisesRegex(ValueError,'Duplicate player'):parse_pack(self.raw)
+    def test_missing_goalkeeper(self):
+        for p in self.raw['clubs'][0]['players']:p['position']='ST'
+        with self.assertRaisesRegex(ValueError,'goalkeeper'):parse_pack(self.raw)
+    def test_bad_license_and_unconfirmed(self):
+        for rights in ('unknown','authorized'):
+            self.raw['source']['rights']=rights
+            with self.assertRaises(ValueError):parse_pack(self.raw)
+        self.raw['source']['permission_confirmed']=True
+        self.assertEqual(parse_pack(self.raw)['source']['rights'],'authorized')
+    def test_odd_clubs_rejected(self):
+        self.raw['clubs'].pop()
+        with self.assertRaisesRegex(ValueError,'even club count'):parse_pack(self.raw)
+    def test_invalid_rating(self):
+        self.raw['clubs'][0]['players'][0]['attack']=120
+        with self.assertRaisesRegex(ValueError,'Attack'):parse_pack(self.raw)
+    def test_provider_converter(self):
+        # Synthetic provider-shaped fixture, not a live or licensed response.
+        settings=dict(league='Test competition',season=2026,as_of='2026-12-20',permission_reference='Synthetic test only',permission_confirmed=True,clubs={},players={})
+        exports=[]
+        for c in self.raw['clubs']:
+            tid=c['id'];settings['clubs'][tid]={'budget':c['budget']}
+            players=[]
+            for p in c['players']:
+                pid=p['id'];settings['players'][pid]={k:p[k] for k in ('position','attack','defense','value','wage')}
+                players.append(dict(id=pid,name=p['name'],age=p['age'],photo='not imported'))
+            exports.append(dict(errors=[],response=[dict(team=dict(id=tid,name=c['name']),players=players)]))
+        raw=convert(exports,settings);pack=parse_pack(raw)
+        self.assertEqual(len(pack['clubs']),4);self.assertTrue(pack['clubs'][0]['players'][0].source_id.startswith('api-football:'))
+        self.assertNotIn('photo',json.dumps(raw))
+        settings['permission_confirmed']=False
+        with self.assertRaises(ValueError):convert(exports,settings)

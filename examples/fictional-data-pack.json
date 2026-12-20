@@ -1,0 +1,747 @@
+{
+  "schema_version": 1,
+  "league": "FUTAVIX Example League",
+  "season": 2026,
+  "source": {
+    "name": "FUTAVIX sample pack",
+    "reference": "Fictional test fixture",
+    "as_of": "2026-12-20",
+    "rights": "synthetic",
+    "ratings": "simulation inputs"
+  },
+  "clubs": [
+    {
+      "id": "fx-demo-club-0",
+      "name": "Copper Coast",
+      "budget": 12000000,
+      "players": [
+        {
+          "name": "Copper Player 1",
+          "position": "GK",
+          "age": 28,
+          "attack": 75,
+          "defense": 74,
+          "fitness": 85,
+          "value": 2000000,
+          "wage": 9000,
+          "id": "fx-demo-0-0"
+        },
+        {
+          "name": "Copper Player 2",
+          "position": "LB",
+          "age": 27,
+          "attack": 77,
+          "defense": 81,
+          "fitness": 90,
+          "value": 950000,
+          "wage": 5000,
+          "id": "fx-demo-0-1"
+        },
+        {
+          "name": "Copper Player 3",
+          "position": "CB",
+          "age": 25,
+          "attack": 74,
+          "defense": 74,
+          "fitness": 89,
+          "value": 1200000,
+          "wage": 17000,
+          "id": "fx-demo-0-2"
+        },
+        {
+          "name": "Copper Player 4",
+          "position": "CB",
+          "age": 20,
+          "attack": 83,
+          "defense": 79,
+          "fitness": 86,
+          "value": 650000,
+          "wage": 8000,
+          "id": "fx-demo-0-3"
+        },
+        {
+          "name": "Copper Player 5",
+          "position": "RB",
+          "age": 23,
+          "attack": 84,
+          "defense": 80,
+          "fitness": 87,
+          "value": 2050000,
+          "wage": 8000,
+          "id": "fx-demo-0-4"
+        },
+        {
+          "name": "Copper Player 6",
+          "position": "DM",
+          "age": 28,
+          "attack": 75,
+          "defense": 63,
+          "fitness": 87,
+          "value": 700000,
+          "wage": 13000,
+          "id": "fx-demo-0-5"
+        },
+        {
+          "name": "Copper Player 7",
+          "position": "CM",
+          "age": 22,
+          "attack": 89,
+          "defense": 75,
+          "fitness": 94,
+          "value": 550000,
+          "wage": 13000,
+          "id": "fx-demo-0-6"
+        },
+        {
+          "name": "Copper Player 8",
+          "position": "CM",
+          "age": 21,
+          "attack": 65,
+          "defense": 86,
+          "fitness": 100,
+          "value": 1850000,
+          "wage": 4000,
+          "id": "fx-demo-0-7"
+        },
+        {
+          "name": "Copper Player 9",
+          "position": "LW",
+          "age": 28,
+          "attack": 72,
+          "defense": 84,
+          "fitness": 91,
+          "value": 1700000,
+          "wage": 7000,
+          "id": "fx-demo-0-8"
+        },
+        {
+          "name": "Copper Player 10",
+          "position": "ST",
+          "age": 29,
+          "attack": 77,
+          "defense": 69,
+          "fitness": 93,
+          "value": 900000,
+          "wage": 16000,
+          "id": "fx-demo-0-9"
+        },
+        {
+          "name": "Copper Player 11",
+          "position": "RW",
+          "age": 27,
+          "attack": 74,
+          "defense": 77,
+          "fitness": 98,
+          "value": 1200000,
+          "wage": 9000,
+          "id": "fx-demo-0-10"
+        },
+        {
+          "name": "Copper Player 12",
+          "position": "GK",
+          "age": 28,
+          "attack": 85,
+          "defense": 83,
+          "fitness": 97,
+          "value": 900000,
+          "wage": 16000,
+          "id": "fx-demo-0-11"
+        },
+        {
+          "name": "Copper Player 13",
+          "position": "CB",
+          "age": 20,
+          "attack": 64,
+          "defense": 71,
+          "fitness": 98,
+          "value": 1100000,
+          "wage": 13000,
+          "id": "fx-demo-0-12"
+        },
+        {
+          "name": "Copper Player 14",
+          "position": "CM",
+          "age": 19,
+          "attack": 72,
+          "defense": 81,
+          "fitness": 96,
+          "value": 800000,
+          "wage": 12000,
+          "id": "fx-demo-0-13"
+        },
+        {
+          "name": "Copper Player 15",
+          "position": "ST",
+          "age": 28,
+          "attack": 66,
+          "defense": 74,
+          "fitness": 85,
+          "value": 1000000,
+          "wage": 18000,
+          "id": "fx-demo-0-14"
+        },
+        {
+          "name": "Copper Player 16",
+          "position": "RW",
+          "age": 22,
+          "attack": 75,
+          "defense": 79,
+          "fitness": 90,
+          "value": 2200000,
+          "wage": 9000,
+          "id": "fx-demo-0-15"
+        }
+      ]
+    },
+    {
+      "id": "fx-demo-club-1",
+      "name": "Pine Valley",
+      "budget": 12000000,
+      "players": [
+        {
+          "name": "Pine Player 1",
+          "position": "GK",
+          "age": 25,
+          "attack": 84,
+          "defense": 88,
+          "fitness": 100,
+          "value": 2150000,
+          "wage": 11000,
+          "id": "fx-demo-1-0"
+        },
+        {
+          "name": "Pine Player 2",
+          "position": "LB",
+          "age": 29,
+          "attack": 71,
+          "defense": 84,
+          "fitness": 93,
+          "value": 800000,
+          "wage": 18000,
+          "id": "fx-demo-1-1"
+        },
+        {
+          "name": "Pine Player 3",
+          "position": "CB",
+          "age": 22,
+          "attack": 80,
+          "defense": 67,
+          "fitness": 88,
+          "value": 1850000,
+          "wage": 12000,
+          "id": "fx-demo-1-2"
+        },
+        {
+          "name": "Pine Player 4",
+          "position": "CB",
+          "age": 30,
+          "attack": 84,
+          "defense": 72,
+          "fitness": 86,
+          "value": 1000000,
+          "wage": 8000,
+          "id": "fx-demo-1-3"
+        },
+        {
+          "name": "Pine Player 5",
+          "position": "RB",
+          "age": 27,
+          "attack": 89,
+          "defense": 73,
+          "fitness": 100,
+          "value": 1150000,
+          "wage": 13000,
+          "id": "fx-demo-1-4"
+        },
+        {
+          "name": "Pine Player 6",
+          "position": "DM",
+          "age": 30,
+          "attack": 88,
+          "defense": 77,
+          "fitness": 85,
+          "value": 500000,
+          "wage": 17000,
+          "id": "fx-demo-1-5"
+        },
+        {
+          "name": "Pine Player 7",
+          "position": "CM",
+          "age": 20,
+          "attack": 78,
+          "defense": 72,
+          "fitness": 91,
+          "value": 1500000,
+          "wage": 6000,
+          "id": "fx-demo-1-6"
+        },
+        {
+          "name": "Pine Player 8",
+          "position": "CM",
+          "age": 28,
+          "attack": 83,
+          "defense": 82,
+          "fitness": 85,
+          "value": 1450000,
+          "wage": 4000,
+          "id": "fx-demo-1-7"
+        },
+        {
+          "name": "Pine Player 9",
+          "position": "LW",
+          "age": 20,
+          "attack": 75,
+          "defense": 68,
+          "fitness": 97,
+          "value": 700000,
+          "wage": 4000,
+          "id": "fx-demo-1-8"
+        },
+        {
+          "name": "Pine Player 10",
+          "position": "ST",
+          "age": 26,
+          "attack": 87,
+          "defense": 72,
+          "fitness": 97,
+          "value": 750000,
+          "wage": 14000,
+          "id": "fx-demo-1-9"
+        },
+        {
+          "name": "Pine Player 11",
+          "position": "RW",
+          "age": 19,
+          "attack": 86,
+          "defense": 88,
+          "fitness": 88,
+          "value": 1350000,
+          "wage": 10000,
+          "id": "fx-demo-1-10"
+        },
+        {
+          "name": "Pine Player 12",
+          "position": "GK",
+          "age": 20,
+          "attack": 82,
+          "defense": 72,
+          "fitness": 91,
+          "value": 1300000,
+          "wage": 12000,
+          "id": "fx-demo-1-11"
+        },
+        {
+          "name": "Pine Player 13",
+          "position": "CB",
+          "age": 25,
+          "attack": 73,
+          "defense": 83,
+          "fitness": 89,
+          "value": 900000,
+          "wage": 17000,
+          "id": "fx-demo-1-12"
+        },
+        {
+          "name": "Pine Player 14",
+          "position": "CM",
+          "age": 25,
+          "attack": 88,
+          "defense": 75,
+          "fitness": 92,
+          "value": 650000,
+          "wage": 11000,
+          "id": "fx-demo-1-13"
+        },
+        {
+          "name": "Pine Player 15",
+          "position": "ST",
+          "age": 20,
+          "attack": 67,
+          "defense": 82,
+          "fitness": 92,
+          "value": 550000,
+          "wage": 8000,
+          "id": "fx-demo-1-14"
+        },
+        {
+          "name": "Pine Player 16",
+          "position": "RW",
+          "age": 23,
+          "attack": 89,
+          "defense": 71,
+          "fitness": 94,
+          "value": 500000,
+          "wage": 16000,
+          "id": "fx-demo-1-15"
+        }
+      ]
+    },
+    {
+      "id": "fx-demo-club-2",
+      "name": "Silverport",
+      "budget": 12000000,
+      "players": [
+        {
+          "name": "Silverport Player 1",
+          "position": "GK",
+          "age": 27,
+          "attack": 81,
+          "defense": 80,
+          "fitness": 98,
+          "value": 1950000,
+          "wage": 7000,
+          "id": "fx-demo-2-0"
+        },
+        {
+          "name": "Silverport Player 2",
+          "position": "LB",
+          "age": 19,
+          "attack": 76,
+          "defense": 75,
+          "fitness": 91,
+          "value": 2050000,
+          "wage": 16000,
+          "id": "fx-demo-2-1"
+        },
+        {
+          "name": "Silverport Player 3",
+          "position": "CB",
+          "age": 25,
+          "attack": 74,
+          "defense": 87,
+          "fitness": 88,
+          "value": 2150000,
+          "wage": 4000,
+          "id": "fx-demo-2-2"
+        },
+        {
+          "name": "Silverport Player 4",
+          "position": "CB",
+          "age": 29,
+          "attack": 71,
+          "defense": 81,
+          "fitness": 89,
+          "value": 2050000,
+          "wage": 4000,
+          "id": "fx-demo-2-3"
+        },
+        {
+          "name": "Silverport Player 5",
+          "position": "RB",
+          "age": 29,
+          "attack": 81,
+          "defense": 65,
+          "fitness": 96,
+          "value": 1650000,
+          "wage": 17000,
+          "id": "fx-demo-2-4"
+        },
+        {
+          "name": "Silverport Player 6",
+          "position": "DM",
+          "age": 26,
+          "attack": 73,
+          "defense": 80,
+          "fitness": 99,
+          "value": 1650000,
+          "wage": 16000,
+          "id": "fx-demo-2-5"
+        },
+        {
+          "name": "Silverport Player 7",
+          "position": "CM",
+          "age": 29,
+          "attack": 73,
+          "defense": 86,
+          "fitness": 89,
+          "value": 700000,
+          "wage": 4000,
+          "id": "fx-demo-2-6"
+        },
+        {
+          "name": "Silverport Player 8",
+          "position": "CM",
+          "age": 23,
+          "attack": 70,
+          "defense": 76,
+          "fitness": 94,
+          "value": 1200000,
+          "wage": 17000,
+          "id": "fx-demo-2-7"
+        },
+        {
+          "name": "Silverport Player 9",
+          "position": "LW",
+          "age": 23,
+          "attack": 81,
+          "defense": 87,
+          "fitness": 98,
+          "value": 1200000,
+          "wage": 6000,
+          "id": "fx-demo-2-8"
+        },
+        {
+          "name": "Silverport Player 10",
+          "position": "ST",
+          "age": 19,
+          "attack": 71,
+          "defense": 63,
+          "fitness": 85,
+          "value": 1950000,
+          "wage": 10000,
+          "id": "fx-demo-2-9"
+        },
+        {
+          "name": "Silverport Player 11",
+          "position": "RW",
+          "age": 20,
+          "attack": 80,
+          "defense": 85,
+          "fitness": 100,
+          "value": 950000,
+          "wage": 8000,
+          "id": "fx-demo-2-10"
+        },
+        {
+          "name": "Silverport Player 12",
+          "position": "GK",
+          "age": 19,
+          "attack": 79,
+          "defense": 70,
+          "fitness": 89,
+          "value": 1050000,
+          "wage": 8000,
+          "id": "fx-demo-2-11"
+        },
+        {
+          "name": "Silverport Player 13",
+          "position": "CB",
+          "age": 20,
+          "attack": 70,
+          "defense": 82,
+          "fitness": 89,
+          "value": 1950000,
+          "wage": 14000,
+          "id": "fx-demo-2-12"
+        },
+        {
+          "name": "Silverport Player 14",
+          "position": "CM",
+          "age": 27,
+          "attack": 69,
+          "defense": 71,
+          "fitness": 86,
+          "value": 600000,
+          "wage": 14000,
+          "id": "fx-demo-2-13"
+        },
+        {
+          "name": "Silverport Player 15",
+          "position": "ST",
+          "age": 26,
+          "attack": 65,
+          "defense": 74,
+          "fitness": 98,
+          "value": 1400000,
+          "wage": 6000,
+          "id": "fx-demo-2-14"
+        },
+        {
+          "name": "Silverport Player 16",
+          "position": "RW",
+          "age": 24,
+          "attack": 83,
+          "defense": 85,
+          "fitness": 93,
+          "value": 1700000,
+          "wage": 16000,
+          "id": "fx-demo-2-15"
+        }
+      ]
+    },
+    {
+      "id": "fx-demo-club-3",
+      "name": "Aurora Borough",
+      "budget": 12000000,
+      "players": [
+        {
+          "name": "Aurora Player 1",
+          "position": "GK",
+          "age": 19,
+          "attack": 71,
+          "defense": 86,
+          "fitness": 91,
+          "value": 700000,
+          "wage": 13000,
+          "id": "fx-demo-3-0"
+        },
+        {
+          "name": "Aurora Player 2",
+          "position": "LB",
+          "age": 28,
+          "attack": 72,
+          "defense": 81,
+          "fitness": 97,
+          "value": 950000,
+          "wage": 10000,
+          "id": "fx-demo-3-1"
+        },
+        {
+          "name": "Aurora Player 3",
+          "position": "CB",
+          "age": 26,
+          "attack": 89,
+          "defense": 81,
+          "fitness": 87,
+          "value": 1250000,
+          "wage": 12000,
+          "id": "fx-demo-3-2"
+        },
+        {
+          "name": "Aurora Player 4",
+          "position": "CB",
+          "age": 27,
+          "attack": 88,
+          "defense": 84,
+          "fitness": 86,
+          "value": 800000,
+          "wage": 15000,
+          "id": "fx-demo-3-3"
+        },
+        {
+          "name": "Aurora Player 5",
+          "position": "RB",
+          "age": 25,
+          "attack": 68,
+          "defense": 78,
+          "fitness": 94,
+          "value": 450000,
+          "wage": 17000,
+          "id": "fx-demo-3-4"
+        },
+        {
+          "name": "Aurora Player 6",
+          "position": "DM",
+          "age": 28,
+          "attack": 85,
+          "defense": 76,
+          "fitness": 93,
+          "value": 550000,
+          "wage": 7000,
+          "id": "fx-demo-3-5"
+        },
+        {
+          "name": "Aurora Player 7",
+          "position": "CM",
+          "age": 22,
+          "attack": 74,
+          "defense": 67,
+          "fitness": 90,
+          "value": 1100000,
+          "wage": 13000,
+          "id": "fx-demo-3-6"
+        },
+        {
+          "name": "Aurora Player 8",
+          "position": "CM",
+          "age": 23,
+          "attack": 89,
+          "defense": 66,
+          "fitness": 92,
+          "value": 2100000,
+          "wage": 14000,
+          "id": "fx-demo-3-7"
+        },
+        {
+          "name": "Aurora Player 9",
+          "position": "LW",
+          "age": 23,
+          "attack": 80,
+          "defense": 70,
+          "fitness": 85,
+          "value": 1300000,
+          "wage": 18000,
+          "id": "fx-demo-3-8"
+        },
+        {
+          "name": "Aurora Player 10",
+          "position": "ST",
+          "age": 23,
+          "attack": 89,
+          "defense": 85,
+          "fitness": 89,
+          "value": 1550000,
+          "wage": 5000,
+          "id": "fx-demo-3-9"
+        },
+        {
+          "name": "Aurora Player 11",
+          "position": "RW",
+          "age": 29,
+          "attack": 79,
+          "defense": 68,
+          "fitness": 93,
+          "value": 2200000,
+          "wage": 6000,
+          "id": "fx-demo-3-10"
+        },
+        {
+          "name": "Aurora Player 12",
+          "position": "GK",
+          "age": 20,
+          "attack": 85,
+          "defense": 86,
+          "fitness": 90,
+          "value": 2000000,
+          "wage": 5000,
+          "id": "fx-demo-3-11"
+        },
+        {
+          "name": "Aurora Player 13",
+          "position": "CB",
+          "age": 21,
+          "attack": 76,
+          "defense": 64,
+          "fitness": 95,
+          "value": 2250000,
+          "wage": 14000,
+          "id": "fx-demo-3-12"
+        },
+        {
+          "name": "Aurora Player 14",
+          "position": "CM",
+          "age": 22,
+          "attack": 69,
+          "defense": 85,
+          "fitness": 87,
+          "value": 1800000,
+          "wage": 4000,
+          "id": "fx-demo-3-13"
+        },
+        {
+          "name": "Aurora Player 15",
+          "position": "ST",
+          "age": 20,
+          "attack": 74,
+          "defense": 67,
+          "fitness": 90,
+          "value": 1250000,
+          "wage": 7000,
+          "id": "fx-demo-3-14"
+        },
+        {
+          "name": "Aurora Player 16",
+          "position": "RW",
+          "age": 29,
+          "attack": 85,
+          "defense": 63,
+          "fitness": 85,
+          "value": 1250000,
+          "wage": 12000,
+          "id": "fx-demo-3-15"
+        }
+      ]
+    }
+  ],
+  "free_agents": []
+}

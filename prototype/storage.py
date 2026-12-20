@@ -5,12 +5,12 @@ from pathlib import Path
 from contextlib import closing
 from engine import Career
 
-SCHEMA_VERSION=1
+SCHEMA_VERSION=2
 SCHEMA="""
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE players (pool TEXT NOT NULL CHECK(pool IN ('squad','market')), idx INTEGER NOT NULL,
  name TEXT NOT NULL, position TEXT NOT NULL, age INTEGER NOT NULL, attack INTEGER NOT NULL,
- defense INTEGER NOT NULL, fitness INTEGER NOT NULL, value INTEGER NOT NULL, wage INTEGER NOT NULL,
+ defense INTEGER NOT NULL, fitness INTEGER NOT NULL, value INTEGER NOT NULL, wage INTEGER NOT NULL, source_id TEXT NOT NULL,
  PRIMARY KEY(pool,idx));
 CREATE TABLE standings (club TEXT PRIMARY KEY, played INTEGER, wins INTEGER, draws INTEGER, losses INTEGER, gf INTEGER, ga INTEGER, points INTEGER);
 CREATE TABLE results (week INTEGER, home TEXT, away TEXT, home_goals INTEGER, away_goals INTEGER, PRIMARY KEY(week,home));
@@ -27,11 +27,11 @@ def save_sqlite(career,path):
             with db:
                 db.executescript(SCHEMA)
                 db.execute(f'PRAGMA user_version={SCHEMA_VERSION}')
-                for k in ('week','budget','formation','press','tempo','season','legacy_schedule','sessions'):
+                for k in ('week','budget','formation','press','tempo','season','legacy_schedule','sessions','club','league_name','club_strengths','data_manifest'):
                     db.execute('INSERT INTO meta VALUES (?,?)',(k,json.dumps(getattr(career,k))))
                 for pool,items in [('squad',career.players),('market',career.market)]:
-                    db.executemany('INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?)',[
-                        (pool,i,p.name,p.position,p.age,p.attack,p.defense,p.fitness,p.value,p.wage) for i,p in enumerate(items)])
+                    db.executemany('INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?,?)',[
+                        (pool,i,p.name,p.position,p.age,p.attack,p.defense,p.fitness,p.value,p.wage,p.source_id) for i,p in enumerate(items)])
                 db.executemany('INSERT INTO standings VALUES (?,?,?,?,?,?,?,?)',[(n,*v) for n,v in career.standings.items()])
                 db.executemany('INSERT INTO results VALUES (?,?,?,?,?)',[(r['week'],r['home'],r['away'],r['home_goals'],r['away_goals']) for r in career.results])
                 db.executemany('INSERT INTO history VALUES (?,?)',[(r['week'],json.dumps(r)) for r in career.history])
@@ -46,10 +46,12 @@ def load_career(path):
     if path.suffix.lower()=='.json':return Career.load(path)
     with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)) as db:
         db.row_factory=sqlite3.Row
-        if db.execute('PRAGMA user_version').fetchone()[0]!=SCHEMA_VERSION:raise ValueError('Unsupported save version')
+        version=db.execute('PRAGMA user_version').fetchone()[0]
+        if version not in (1,SCHEMA_VERSION):raise ValueError('Unsupported save version')
         d={row['key']:json.loads(row['value']) for row in db.execute('SELECT * FROM meta')}
         for pool,key in [('squad','players'),('market','market')]:
-            d[key]=[dict(row) for row in db.execute('SELECT name,position,age,attack,defense,fitness,value,wage FROM players WHERE pool=? ORDER BY idx',(pool,))]
+            columns='name,position,age,attack,defense,fitness,value,wage'+(',source_id' if version>=2 else '')
+            d[key]=[dict(row) for row in db.execute(f'SELECT {columns} FROM players WHERE pool=? ORDER BY idx',(pool,))]
         d['standings']={row['club']:list(row)[1:] for row in db.execute('SELECT * FROM standings')}
         d['results']=[dict(row) for row in db.execute('SELECT * FROM results ORDER BY week,rowid')]
         d['history']=[json.loads(row[0]) for row in db.execute('SELECT payload FROM history ORDER BY week')]

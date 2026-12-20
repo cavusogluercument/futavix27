@@ -1,11 +1,11 @@
 # Career database specification
 
-SQLite save schema version 1 (`PRAGMA user_version=1`). This is a local single-player career save, not a master database of licensed football facts.
+SQLite save schema version 2 (`PRAGMA user_version=2`); version 1 is read and upgraded on the next save. This is a local single-player career save, not a master database of licensed football facts.
 
 | Table | Contents |
 | --- | --- |
-| meta | Career year, matchweek, tactics, cash balance, sessions, legacy flag |
-| players | Squad and market player records; list order preserved |
+| meta | Career year, matchweek, tactics, cash balance, sessions, legacy flag, club, league, strength summaries, source manifest |
+| players | Squad and market player records; list order and source IDs preserved |
 | standings | Current table |
 | results | Every recorded league match (home/away orientation) |
 | history | Managed club match statistics and event list as JSON |

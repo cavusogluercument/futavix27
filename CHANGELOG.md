@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-alpha — Data integration foundation
+- Added local data-pack validation, club selection and dynamic even-sized leagues (2–40 clubs).
+- Added source IDs and dataset manifest persistence in SQLite v2; reads v1 and legacy JSON.
+- Added an offline API-Football squad-export converter requiring separate game-model inputs and permission declaration. No live API requests or real data included.
+- Added Data hub, fictional sample pack, and 12 actual screenshots.
+- Validated 31 Python tests, including custom leagues, conversion and v1 save migration.
+
 ## 0.2.0-alpha — Career and persistence
 - Added 56-fixture double round robin and managed home/away handling.
 - Added season rollover and archives, slot-based team selection and weekly training limits.

@@ -1,13 +1,14 @@
 """FUTAVIX 27 desktop lab. Run app.py; screenshots via --capture directory."""
 import sys, sqlite3
 from pathlib import Path
-from PyQt5.QtWidgets import (QApplication,QMainWindow,QWidget,QLabel,QPushButton,QVBoxLayout,QHBoxLayout,QGridLayout,QTableWidget,QTableWidgetItem,QHeaderView,QComboBox,QSlider,QFrame,QFileDialog,QMessageBox,QAbstractItemView,QSizePolicy)
+from PyQt5.QtWidgets import (QApplication,QMainWindow,QWidget,QLabel,QPushButton,QVBoxLayout,QHBoxLayout,QGridLayout,QTableWidget,QTableWidgetItem,QHeaderView,QComboBox,QSlider,QFrame,QFileDialog,QMessageBox,QInputDialog,QAbstractItemView,QSizePolicy)
 from PyQt5.QtCore import Qt,QTimer
 from PyQt5.QtGui import QPainter,QColor,QPen,QFont
-from engine import Career,USER_CLUB,FORMATIONS
+from engine import Career,FORMATIONS
 from storage import save_sqlite,load_career
-NAV=['Overview','Squad','Tactics','Match centre','League','Transfers','Training','Finance','Career','Fixtures','Analytics']
-FILES=['overview','squad','tactics','match-centre','league','transfers','training','finance','career','fixtures','analytics']
+from data_pack import load_pack,start_career,parse_pack,example_pack
+NAV=['Overview','Squad','Tactics','Match centre','League','Transfers','Training','Finance','Career','Fixtures','Analytics','Data hub']
+FILES=['overview','squad','tactics','match-centre','league','transfers','training','finance','career','fixtures','analytics','data-hub']
 STYLE='''QWidget{background:#101923;color:#e8eff5;font-family:DejaVu Sans;font-size:13px}
 QFrame#sidebar{background:#0b121b;border-right:1px solid #263746}
 QFrame#panel{background:#162430;border:1px solid #2b3e4d;border-radius:8px}
@@ -27,7 +28,7 @@ QTableWidget::item{padding:8px} QComboBox{padding:9px;background:#243747;border:
 QSlider::groove:horizontal{height:6px;background:#273e4b;border-radius:3px}QSlider::handle:horizontal{width:18px;margin:-6px 0;background:#39e3ac;border-radius:9px}
 '''
 def label(s,style=None):
-    w=QLabel(str(s)); w.setWordWrap(True);w.setSizePolicy(QSizePolicy.Preferred,QSizePolicy.Maximum)
+    w=QLabel(str(s)); w.setTextFormat(Qt.PlainText); w.setWordWrap(True);w.setSizePolicy(QSizePolicy.Preferred,QSizePolicy.Maximum)
     if style:w.setObjectName(style)
     return w
 def btn(s,fn,primary=False):
@@ -96,20 +97,20 @@ class Window(QMainWindow):
         self.buttons=[]
         for i,n in enumerate(NAV):
             b=btn(n,lambda _,i=i:self.show_page(i));b.setCheckable(True);b.setObjectName('nav');self.side.addWidget(b);self.buttons.append(b)
-        self.side.addStretch();self.side.addWidget(label('NORTH HARBOUR FC','section'));self.season_label=label('Fictional demo','sub');self.side.addWidget(self.season_label);outer.addWidget(side)
+        self.side.addStretch();self.club_label=label(self.s.club.upper(),'section');self.side.addWidget(self.club_label);self.season_label=label('Fictional demo','sub');self.side.addWidget(self.season_label);outer.addWidget(side)
         body=QWidget();self.body=QVBoxLayout(body);self.body.setContentsMargins(28,23,28,23);self.body.setSpacing(15);outer.addWidget(body,1);self.show_page(0)
     def show_page(self,i):
         self.current=i
-        self.season_label.setText(f"Fictional demo • Season {self.s.season_label}")
+        self.club_label.setText(self.s.club.upper());self.season_label.setText(f"{self.s.data_manifest.get('rights','fictional demo').title()} • Season {self.s.season_label}")
         for j,b in enumerate(self.buttons):b.setChecked(i==j)
         while self.body.count():
             item=self.body.takeAt(0)
             if item.widget():
                 old=item.widget();old.setParent(None);old.deleteLater()
         head=QWidget();hl=QHBoxLayout(head);hl.setContentsMargins(0,0,0,0)
-        titles=QVBoxLayout();titles.addWidget(label(NAV[i],'heading'));titles.addWidget(label(f'{USER_CLUB}  /  Demo League  /  {self.s.season_label}  /  {"Season complete" if self.s.finished else f"Matchweek {self.s.week} of 14"}','sub'));hl.addLayout(titles,1);hl.addWidget(btn('START NEXT SEASON' if self.s.finished else 'PLAY NEXT MATCH',lambda:self.play(),True));self.body.addWidget(head)
+        titles=QVBoxLayout();titles.addWidget(label(NAV[i],'heading'));titles.addWidget(label(f'{self.s.club}  /  {self.s.league_name}  /  {self.s.season_label}  /  {"Season complete" if self.s.finished else f"Matchweek {self.s.week} of {len(self.s.schedule)}"}','sub'));hl.addLayout(titles,1);hl.addWidget(btn('START NEXT SEASON' if self.s.finished else 'PLAY NEXT MATCH',lambda:self.play(),True));self.body.addWidget(head)
         page=QWidget();self.content=QVBoxLayout(page);self.content.setContentsMargins(0,0,0,0);self.content.setSpacing(13);self.body.addWidget(page,1)
-        [self.overview,self.squad,self.tactics,self.match_centre,self.league,self.transfers,self.training,self.finance,self.career,self.fixtures,self.analytics][i]()
+        [self.overview,self.squad,self.tactics,self.match_centre,self.league,self.transfers,self.training,self.finance,self.career,self.fixtures,self.analytics,self.data_hub][i]()
     def add(self,w,stretch=0):self.content.addWidget(w,stretch)
     def stats(self,items):
         w=QWidget();l=QHBoxLayout(w);l.setContentsMargins(0,0,0,0);l.setSpacing(12)
@@ -119,7 +120,7 @@ class Window(QMainWindow):
     def gridpanels(self):
         w=QWidget();l=QHBoxLayout(w);l.setContentsMargins(0,0,0,0);l.setSpacing(13);self.add(w,1);return l
     def overview(self):
-        s=self.s;self.stats([('CLUB BALANCE',money(s.budget),'Available funds'),('SQUAD FITNESS',f'{sum(p.fitness for p in s.players)//len(s.players)}%','Squad average'),('LEAGUE POINTS',s.standings['North Harbour FC'][6],f'{len(s.history)} matches played')])
+        s=self.s;self.stats([('CLUB BALANCE',money(s.budget),'Available funds'),('SQUAD FITNESS',f'{sum(p.fitness for p in s.players)//len(s.players)}%','Squad average'),('LEAGUE POINTS',s.standings[s.club][6],f'{len(s.history)} matches played')])
         l=self.gridpanels();f,x=panel('Next fixture');x.addWidget(label(s.next_pair[0] if s.next_pair else 'Season complete','section'));x.addWidget(label('VS' if s.next_pair else 'FINAL','big'));x.addWidget(label(s.next_pair[1] if s.next_pair else s.ranking[0][0],'section'));x.addWidget(label(f'{"Home" if s.home else "Away"} fixture' if s.next_pair else 'League champion','sub'));x.addWidget(btn('Prepare tactics',lambda:self.show_page(2),True));x.addStretch();l.addWidget(f,1)
         f,x=panel('Recent results');x.addWidget(table(['Week','Opponent','Venue','Our score'],[(r['week'],r['opponent'],r.get('venue','Home'),f"{r['home']} – {r['away']}") for r in s.history[-6:]]),1);l.addWidget(f,2)
     def squad(self):
@@ -148,14 +149,14 @@ class Window(QMainWindow):
         except ValueError as e:QMessageBox.information(self,'Career',str(e))
     def match_centre(self):
         if not self.s.history:self.add(label('Play a match to see a score, expected goals and goal events.','section'));return
-        r=self.s.history[-1];self.stats([('NORTH HARBOUR FC',r['home'],f"xG {r['xgh']:.2f}"),('FULL TIME',f"{r['home']} – {r['away']}",f"Matchweek {r['week']} · {r.get('venue','Home')}"),(r['opponent'].upper(),r['away'],f"xG {r['xga']:.2f}")])
+        r=self.s.history[-1];self.stats([(self.s.club.upper(),r['home'],f"xG {r['xgh']:.2f}"),('FULL TIME',f"{r['home']} – {r['away']}",f"Matchweek {r['week']} · {r.get('venue','Home')}"),(r['opponent'].upper(),r['away'],f"xG {r['xga']:.2f}")])
         f,l=panel('Goal timeline');l.addWidget(table(['Minute','Team','Event'],[(f"{m}′",n,k) for m,n,k in r['events']] or [('—','—','No goals')]),1);self.add(f,1)
     def league(self):
         rows=self.s.ranking
         self.add(table(['#','Club','P','W','D','L','GF','GA','PTS'],[(i+1,n,*v) for i,(n,v) in enumerate(rows)]),1)
         self.add(label('Double round robin · points, goal difference, goals scored. Legacy imports retain original fixtures.','sub'))
     def transfers(self):
-        s=self.s;self.stats([('TRANSFER FUNDS',money(s.budget),'Available cash'),('SCOUTED PLAYERS',len(s.market),'Synthetic scouting pool')])
+        s=self.s;self.stats([('TRANSFER FUNDS',money(s.budget),'Available cash'),('SCOUTED PLAYERS',len(s.market),'Available free-agent pool')])
         t=table(['Player','Position','Age','Rating','Fee','Weekly wage'],[(p.name,p.position,p.age,p.rating,money(p.value),f'€{p.wage:,}') for p in s.market]);self.add(t,1)
         def buy():
             i=t.currentRow()
@@ -193,11 +194,11 @@ class Window(QMainWindow):
         f,l=panel('Season archive');rows=[]
         for a in self.s.archives:
             rank=sorted(a['standings'].items(),key=lambda q:(-q[1][-1],-(q[1][4]-q[1][5]),-q[1][4],q[0]))
-            pos=next(i+1 for i,(n,_) in enumerate(rank) if n==USER_CLUB)
-            rows.append((a['season'],rank[0][0],pos,a['standings'][USER_CLUB][-1]))
+            pos=next(i+1 for i,(n,_) in enumerate(rank) if n==self.s.club)
+            rows.append((a['season'],rank[0][0],pos,a['standings'][self.s.club][-1]))
         l.addWidget(table(['Season','Champion','Our rank','Points'],rows),1);self.add(f,1)
     def fixtures(self):
-        s=self.s;self.add(label('14 rounds · eight clubs · every pairing has one home and one away fixture. Legacy saves retain the old schedule.','sub'))
+        s=self.s;self.add(label(f'{len(s.schedule)} rounds · {len(s.club_strengths)} clubs · every pairing has one home and one away fixture. Legacy saves retain the old schedule.','sub'))
         controls=QWidget();cl=QHBoxLayout(controls);cl.setContentsMargins(0,0,0,0)
         c=QComboBox();c.addItems(['Our matches','All league matches']);cl.addWidget(c);cl.addStretch();self.add(controls)
         f,l=panel('Season schedule');self.add(f,1)
@@ -210,19 +211,41 @@ class Window(QMainWindow):
             rows=[]
             for i,pairs in enumerate(s.schedule,1):
                 for a,b in pairs:
-                    if c.currentIndex()==0 and USER_CLUB not in (a,b):continue
+                    if c.currentIndex()==0 and s.club not in (a,b):continue
                     r=lookup.get((i,a))
                     score=f"{r['home_goals']} – {r['away_goals']}" if r else ('Not recorded' if i<s.week else 'Scheduled')
                     rows.append((i,a,b,score,'Next' if s.week==i else 'Played' if i<s.week else 'Upcoming'))
             l.addWidget(table(['Week','Home club','Away club','Score','Status'],rows),1)
         c.currentIndexChanged.connect(update);update()
     def analytics(self):
-        s=self.s;v=s.standings[USER_CLUB];n=len(s.history)
+        s=self.s;v=s.standings[s.club];n=len(s.history)
         xg=sum(r['xgh'] for r in s.history);xga=sum(r['xga'] for r in s.history)
         self.stats([('WIN RATE',f'{100*v[1]/n:.0f}%' if n else '—',f'{v[1]} wins / {n} games'),('EXPECTED GOALS',f'{xg:.2f}','Model total; uncalibrated'),('GOAL DIFFERENCE',f'{v[4]-v[5]:+d}',f'{v[4]} scored · {v[5]} conceded')])
         f,l=panel('Match-by-match performance');l.addWidget(XGChart(s.history))
         l.addWidget(table(['Week','Opponent','Venue','GF','GA','xG','xGA'],[(r['week'],r['opponent'],r.get('venue','Home'),r['home'],r['away'],f"{r['xgh']:.2f}",f"{r['xga']:.2f}") for r in s.history]),1);self.add(f,1)
         self.add(label(f'Season totals: xG {xg:.2f} · xGA {xga:.2f} · W/D/L {v[1]}/{v[2]}/{v[3]}','sub'))
+    def data_hub(self):
+        s=self.s;m=s.data_manifest
+        self.stats([('DATASET',m.get('rights','fictional').upper(),'Current career'),('CLUBS',len(s.club_strengths),s.league_name),('MATCHWEEKS',len(s.schedule),'Double round robin')])
+        f,l=panel('Local data integration')
+        l.addWidget(label('Import an authorized JSON pack or try the built-in fictional sample. A new career starts only after validation and confirmation. Ratings and financial inputs are simulation values, not verified real-world statistics.','sub'))
+        l.addWidget(label('Source: '+m.get('name','FUTAVIX fictional demo'),'section'))
+        l.addWidget(label('Reference: '+m.get('reference','Built-in test data')+'  •  As of: '+m.get('as_of','n/a'),'sub'))
+        if m.get('rights')=='authorized':l.addWidget(label('Permission has been declared by the importer, not independently verified.','sub'))
+        def choose(pack):
+            names=[c['name'] for c in pack['clubs']]
+            name,ok=QInputDialog.getItem(self,'Choose club','Start a new career with',names,0,False)
+            if not ok:return
+            if QMessageBox.question(self,'New career','Replace the active career? Save your progress first if needed.',QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+            self.s=start_career(pack,next(c['id'] for c in pack['clubs'] if c['name']==name));self.show_page(11)
+        def import_pack():
+            path,_=QFileDialog.getOpenFileName(self,'Import data pack','','JSON data pack (*.json)')
+            if path:
+                try:choose(load_pack(path))
+                except (OSError,ValueError,TypeError,KeyError) as e:QMessageBox.warning(self,'Data pack rejected',str(e))
+        l.addWidget(btn('Import local data pack',import_pack,True));l.addWidget(btn('Try fictional sample league',lambda:choose(parse_pack(example_pack()))));self.add(f)
+        f,l=panel('Current competition');ids=m.get('clubs',{})
+        l.addWidget(table(['Club','Source ID','Model strength'],[(n,ids.get(n,'Built-in'),v) for n,v in s.club_strengths.items()]),1);self.add(f,1)
 def main():
     app=QApplication(sys.argv);app.setStyle('Fusion');app.setStyleSheet(STYLE)
     s=Career();capture='--capture' in sys.argv
@@ -235,6 +258,7 @@ def main():
         path=Path(sys.argv[sys.argv.index('--capture')+1]);path.mkdir(parents=True,exist_ok=True)
         app.processEvents()
         for i,name in enumerate(FILES):
+            if name=='data-hub':window.s=start_career(parse_pack(example_pack()),'fx-demo-club-1')
             window.show_page(i);app.processEvents();window.grab().save(str(path/(name+'.png')))
         return 0
     return app.exec_()

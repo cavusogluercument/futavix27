@@ -1,8 +1,8 @@
-# FUTAVIX 27 — v0.2.0-alpha
+# FUTAVIX 27 — v0.3.0-alpha
 
 **Engineer Your Victory.** | Engineering-driven football management simulation
 
-FUTAVIX 27 (FX27) is an independent football management simulation project. This alpha contains an experimental offline desktop career lab and the previously developed, separate C#/.NET simulation core. All displayed teams and players are fictional test data.
+FUTAVIX 27 (FX27) is an independent football management simulation project. This alpha contains an experimental offline desktop career lab and the previously developed, separate C#/.NET simulation core. The bundled teams and players are fictional test data. Authorized local data packs can now initialize a custom career.
 
 ![FUTAVIX 27 — Overview](docs/screenshots/overview.png)
 
@@ -14,17 +14,18 @@ FUTAVIX 27 (FX27) is an independent football management simulation project. This
 | Squad | 16-player initial squad, natural/assigned roles, validated starting-slot swaps |
 | Tactics | Three formations, player-labelled tactical board, role mismatch penalty, press and tempo settings |
 | Match centre | Seeded Poisson score generation, xG and goal-event timeline |
-| League | Eight fictional clubs, 14 matchweeks, 56 matches per season, dynamic standings |
+| League | Demo: eight fictional clubs, 14 matchweeks, 56 matches; custom even-numbered leagues supported |
 | Transfers | Scouting pool, signing players, budget deduction |
 | Training | Attack, defense and recovery; two sessions per matchweek |
 | Finance | Weekly wages, home/away match income, transfer ledger |
 | Career | Multi-season career, SQLite saves, legacy JSON import, season archive |
 | Fixtures | Complete double round-robin schedule with results and filters |
 | Analytics | Win rate, goal difference and xG/xGA chart |
+| Data hub | Local data-pack import, source metadata, club selection and configurable 2–40 club leagues |
 
 ## Screenshots
 
-All images below are actual Qt application window captures from a deterministic demo career after one complete season and three matches of the next. They are not mockups or screenshots of another game.
+All images below are actual Qt application window captures from a deterministic demo career after one complete season and three matches of the next, except Data hub, which shows a freshly initialized four-club fictional data pack. They are not mockups or screenshots of another game.
 
 ### Squad management
 ![Squad management](docs/screenshots/squad.png)
@@ -56,6 +57,15 @@ All images below are actual Qt application window captures from a deterministic 
 ### Performance analytics
 ![Analytics](docs/screenshots/analytics.png)
 
+### Data hub and custom league
+![Data hub](docs/screenshots/data-hub.png)
+
+## Real-world data integration (offline foundation)
+
+Open Data hub and choose **Import local data pack**, or try the bundled fictional four-club sample. The import validates player and club IDs, source date, roster, game ratings, and a usage-permission declaration for authorized packs. A new career is initialized with the chosen club, its players, dynamic fixtures and source metadata. The active career is replaced only after confirmation. SQLite v2 retains club/source IDs and imports v1 and older JSON saves.
+
+The API-Football offline converter accepts locally exported `/players/squads` JSON plus an independently provided game-model settings file. No live requests, API key, official database, or real-world dataset are bundled. Read [Data pack documentation](docs/DATA_PACKS.md) for the converter, schema and restrictions.
+
 ## Quick start — desktop prototype
 
 Requires Python 3.10+ and a supported PyQt5 installation. Windows PowerShell:
@@ -77,7 +87,7 @@ python -m pip install -r prototype/requirements.txt
 python prototype/app.py
 ```
 
-Start on Overview; prepare your formation and use **Play next match** to advance. Sign players, train the squad and save a career from the navigation menu. After 14 matchweeks, start the next season to preserve previous tables/results in the archive. Save to SQLite; legacy JSON saves can be loaded (their existing schedule is retained through the end of that season).
+Start on Overview; prepare your formation and use **Play next match** to advance. Sign players, train the squad and save a career from the navigation menu. After the final matchweek, start the next season to preserve previous tables/results in the archive. Save to SQLite; legacy JSON saves can be loaded (their existing schedule is retained through the end of that season).
 
 ## Testing and reproducing screenshots
 
@@ -86,7 +96,7 @@ python -m unittest discover -s prototype -v
 python prototype/app.py --capture docs/screenshots
 ```
 
-Set `QT_QPA_PLATFORM=offscreen` for headless Qt execution. Tested in Linux offscreen mode: **20 Python tests passed** (19 engine/storage checks and 1 UI smoke test navigating all eleven screens, including tactics, match, transfer, fixtures and lineup). Windows execution is not yet verified. Screenshots use the application itself via QWidget.grab.
+Set `QT_QPA_PLATFORM=offscreen` for headless Qt execution. Tested in Linux offscreen mode: **31 Python tests passed**, covering engine, persistence, data-pack validation, synthetic API export conversion and two UI navigation tests across all twelve screens. Windows execution is not yet verified. Screenshots use the application itself via QWidget.grab.
 
 ## C# simulation core (existing Stage 2)
 
@@ -107,6 +117,9 @@ prototype/                   Runnable Python/Qt sandbox
   app.py                     Desktop navigation, tables, tactical pitch
   engine.py                  Round-robin fixtures, seasons and match model
   storage.py                 Versioned SQLite persistence and legacy JSON import
+  data_pack.py               Validated local data packs and custom career initialization
+  api_football_import.py     Offline converter for authorized squad exports
+  test_data_pack.py          Data validation, career import and save migration tests
   test_engine.py             Engine regression checks
   test_career_v02.py         Fixtures, season transitions, persistence, migration
   test_ui.py                 Desktop UI smoke test
@@ -116,22 +129,24 @@ src/
   Futavix.Cli/               C# command-line example
 tests/Futavix.Tests/         xUnit tests
 docs/
-  screenshots/               Eleven actual application screenshots
+  screenshots/               Twelve actual application screenshots
   ROADMAP.md                 Milestones and planned work
   DATA_LICENSES.md           Data and brand policy
   SAVE_FORMAT.md             SQLite schema and migration notes
   VALIDATION.md              Validation results and limits
+  DATA_PACKS.md              Data format, permission and conversion instructions
+examples/                    Fictional example data pack
 .github/workflows/ci.yml     Automated checks
 ```
 
 ## Simulation scope and limitations
 
-- Fictional players and clubs only; no live or licensed player database yet.
+- Bundled data is fictional; authorized packs can be imported locally, but a licensed real-world dataset and live API connection have not been obtained or tested.
 - Simplified independent Poisson model; coefficients and simulated xG are illustrative and not calibrated against real football data.
-- Opponent score simulation is simplified; AI managers, injuries, negotiations, staff, 2D animated matches and 3D graphics are not implemented.
+- Opponent score simulation uses static roster-derived strength summaries for imports; full opponent rosters and their ongoing transfers/development are not simulated; AI managers, injuries, negotiations, staff, 2D animated matches and 3D graphics are not implemented.
 - The formation board is a tactical diagram, not a live match animation.
-- Training is limited to two sessions per matchweek. Seasons repeat with the same fictional clubs; no promotion, relegation, retirements or youth generation. The finite transfer pool does not replenish yet.
-- Qt lab is English-only at present. Godot/C# integration and Turkish localization are future work. SQLite now stores prototype career data, not licensed player databases.
+- Training is limited to two sessions per matchweek. Seasons repeat with the same clubs; no promotion, relegation, retirements or youth generation. The finite transfer pool does not replenish yet.
+- Qt lab is English-only at present. Godot/C# integration and Turkish localization are future work. SQLite stores the active career, managed roster, source IDs and opponent strength summaries, not a complete master football database.
 - This is an alpha prototype, not a production-ready commercial game.
 
 ## Roadmap and rights

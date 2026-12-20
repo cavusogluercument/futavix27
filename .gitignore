@@ -11,3 +11,9 @@ futavix-save.json
 *.sqlite-journal
 *.sqlite-wal
 *.sqlite-shm
+
+# Keep credentials and licensed datasets outside the public repository
+.env
+.env.*
+local-data/
+*.fxpack.json

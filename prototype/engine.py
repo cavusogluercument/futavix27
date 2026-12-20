@@ -21,6 +21,7 @@ class Player:
     fitness: int
     value: int
     wage: int
+    source_id: str=''
     @property
     def rating(self):return round((self.attack+self.defense)/2)
 
@@ -30,26 +31,27 @@ def sample(lam,rng):
         p*=rng.random();k+=1
     return k-1
 
-def match(attack, defense, opponent, press, tempo, seed, home=True):
+def match(attack, defense, opponent, press, tempo, seed, home=True, club=USER_CLUB, opponent_name="Opponent"):
     """Return managed club/opponent score (home/away keys preserved for callers).
     The home argument affects the possession-independent home advantage."""
     rng=random.Random(seed)
     h=(1.4 if home else 1.15)*math.exp((attack-opponent)/45+(tempo-50)/190)
     a=(1.15 if home else 1.4)*math.exp((opponent-defense)/45-(press-50)/220)
     hg,ag=sample(h,rng),sample(a,rng)
-    events=[(rng.randint(1,90),USER_CLUB,'Goal') for _ in range(hg)]
-    events += [(rng.randint(1,90),'Opponent','Goal') for _ in range(ag)]
+    events=[(rng.randint(1,90),club,'Goal') for _ in range(hg)]
+    events += [(rng.randint(1,90),opponent_name,'Goal') for _ in range(ag)]
     return {'home':hg,'away':ag,'xgh':round(h,2),'xga':round(a,2),'events':sorted(events)}
 
-def fixtures():
+def fixtures(clubs=None):
     """Circle method: each pair meets once per half, with reversed venues."""
-    ring=CLUBS.copy();first=[]
+    ring=list(CLUBS if clubs is None else clubs);first=[]
+    if len(ring)%2:ring.append(None)
     for r in range(len(ring)-1):
         pairs=[]
         for i in range(len(ring)//2):
             a,b=ring[i],ring[-1-i]
             if (r+i)%2:a,b=b,a
-            pairs.append((a,b))
+            if a is not None and b is not None:pairs.append((a,b))
         first.append(pairs)
         ring=[ring[0],ring[-1],*ring[1:-1]]
     return first+[[(b,a) for a,b in pairs] for pairs in first]
@@ -69,7 +71,7 @@ def make_players(seed=27,market=False):
     positions=['GK','LB','CB','CB','RB','DM','CM','CM','LW','ST','RW','GK','CB','CM','ST','RW']
     return [Player(f'{first[i]} {last[(i+3 if market else i)%16]}',p,rng.randint(19,30),rng.randint(64,89),rng.randint(63,88),rng.randint(85,100),rng.randrange(450,2300,50)*1000,rng.randrange(4,19)*1000) for i,p in enumerate(positions[:8] if market else positions)]
 
-def standings():return {n:[0,0,0,0,0,0,0] for n in CLUBS}
+def standings(clubs=None):return {n:[0,0,0,0,0,0,0] for n in (CLUBS if clubs is None else clubs)}
 
 @dataclass
 class Career:
@@ -88,9 +90,13 @@ class Career:
     archives: list=field(default_factory=list)
     legacy_schedule: bool=False
     sessions: int=0
+    club: str=USER_CLUB
+    league_name: str="Demo League"
+    club_strengths: dict=field(default_factory=lambda:{USER_CLUB:78,**STRENGTH})
+    data_manifest: dict=field(default_factory=dict)
 
     @property
-    def schedule(self):return legacy_fixtures() if self.legacy_schedule else fixtures()
+    def schedule(self):return legacy_fixtures() if self.legacy_schedule else fixtures(self.club_strengths)
     @property
     def finished(self):return self.week>len(self.schedule)
     @property
@@ -98,11 +104,11 @@ class Career:
     @property
     def next_pair(self):
         if self.finished:return None
-        return next(p for p in self.schedule[self.week-1] if USER_CLUB in p)
+        return next(p for p in self.schedule[self.week-1] if self.club in p)
     @property
-    def opponent(self):return next((n for n in (self.next_pair or ()) if n!=USER_CLUB),'Season complete')
+    def opponent(self):return next((n for n in (self.next_pair or ()) if n!=self.club),'Season complete')
     @property
-    def home(self):return bool(self.next_pair and self.next_pair[0]==USER_CLUB)
+    def home(self):return bool(self.next_pair and self.next_pair[0]==self.club)
     @property
     def ranking(self):return sorted(self.standings.items(),key=lambda q:(-q[1][-1],-(q[1][4]-q[1][5]),-q[1][4],q[0]))
     def swap(self, a, b):
@@ -126,16 +132,15 @@ class Career:
         defense=sum(p.defense for p in eleven)/11*(0.75+fitness/400)-penalty
         attack+={'4-3-3':3,'4-4-2':0,'4-2-3-1':1}[self.formation]
         defense+={'4-3-3':-1,'4-4-2':2,'4-2-3-1':3}[self.formation]
-        result=match(attack,defense,STRENGTH[self.opponent],self.press,self.tempo,self.season*100+self.week,self.home)
+        result=match(attack,defense,self.club_strengths[self.opponent],self.press,self.tempo,self.season*100+self.week,self.home,self.club,self.opponent)
         result.update(week=self.week,opponent=self.opponent,venue='Home' if self.home else 'Away')
-        result['events']=[(m,self.opponent if n=='Opponent' else n,k) for m,n,k in result['events']]
         rng=random.Random(self.season*1000+self.week)
         for a,b in self.schedule[self.week-1]:
-            if USER_CLUB in (a,b):
-                ga,gb=(result['home'],result['away']) if a==USER_CLUB else (result['away'],result['home'])
+            if self.club in (a,b):
+                ga,gb=(result['home'],result['away']) if a==self.club else (result['away'],result['home'])
             else:
-                ga=sample(1.4*math.exp((STRENGTH[a]-STRENGTH[b])/45),rng)
-                gb=sample(1.15*math.exp((STRENGTH[b]-STRENGTH[a])/45),rng)
+                ga=sample(1.4*math.exp((self.club_strengths[a]-self.club_strengths[b])/45),rng)
+                gb=sample(1.15*math.exp((self.club_strengths[b]-self.club_strengths[a])/45),rng)
             self.record(a,b,ga,gb)
             self.results.append({'week':self.week,'home':a,'away':b,'home_goals':ga,'away_goals':gb})
         self.history.append(result)
@@ -154,7 +159,7 @@ class Career:
         if not self.finished:raise ValueError('Finish the current season first')
         self.archives.append({'season':self.season,'standings':self.standings,'results':self.results,
                               'history':self.history,'legacy_schedule':self.legacy_schedule})
-        self.season+=1;self.week=1;self.standings=standings();self.results=[];self.history=[]
+        self.season+=1;self.week=1;self.standings=standings(self.club_strengths);self.results=[];self.history=[]
         self.legacy_schedule=False;self.sessions=0
         for p in self.players:p.age+=1;p.fitness=100
         for p in self.market:p.age+=1
@@ -189,9 +194,13 @@ class Career:
         career=cls(**d);career.validate()
         return career
     def validate(self):
-        if not 1<=self.week<=15 or self.formation not in FORMATIONS or not 0<=self.press<=100 or not 0<=self.tempo<=100:
+        if self.club not in self.club_strengths or not 2<=len(self.club_strengths)<=40 or len(self.club_strengths)%2 or any(type(v) is not int or not 1<=v<=100 for v in self.club_strengths.values()):
+            raise ValueError('Invalid league configuration')
+        if self.legacy_schedule and (self.club!=USER_CLUB or set(self.club_strengths)!=set(CLUBS)):
+            raise ValueError('Invalid legacy league')
+        if not 1<=self.week<=len(self.schedule)+1 or self.formation not in FORMATIONS or not 0<=self.press<=100 or not 0<=self.tempo<=100:
             raise ValueError('Invalid career settings')
-        if not 0<=self.sessions<=2 or len(self.players)<11 or set(self.standings)!=set(CLUBS):
+        if not 0<=self.sessions<=2 or len(self.players)<11 or set(self.standings)!=set(self.club_strengths):
             raise ValueError('Invalid career state')
         for p in self.players+self.market:
             if not isinstance(p.name,str) or not p.name or not (1<=p.attack<=100 and 1<=p.defense<=100 and 0<=p.fitness<=100 and p.age>=16 and p.value>=0 and p.wage>=0):

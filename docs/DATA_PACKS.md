@@ -1,0 +1,47 @@
+# Data pack integration — v0.3.0-alpha
+
+The game can initialize a new career using a normalized JSON data pack. The public repository includes only fictional data. Do not commit proprietary snapshots, keys, logos, portraits or paid datasets. Place local authorized snapshots, model settings and output in the ignored `local-data/` folder. Confirm the provider and rights holders allow the intended game use, local caching, distribution and commercial use where applicable. A permission declaration is not a license audit.
+
+## Source strategy
+
+- [Wikidata licensing](https://www.wikidata.org/wiki/Wikidata:Licensing): CC0 structured identity data; verify accuracy, coverage and separate personality/brand rights.
+- [API-Football squads](https://www.api-football.com/news/post/football-players-squads): provider-specific identities and current roster snapshots. See [terms](https://www.api-football.com/terms). No historical season guarantee from this endpoint.
+- [StatsBomb open data](https://github.com/hudl/open-data): research and analysis; review permitted uses before incorporating data in a game.
+- [FIFPRO commercial](https://www.fifpro.org/en/who-we-are/commercial): player licensing inquiries. Club, league, and other intellectual property may require separate authorization.
+
+## Import from the UI
+
+1. Launch the desktop app and open Data hub.
+2. Choose the bundled fictional sample, or import a local JSON pack such as `examples/fictional-data-pack.json`.
+3. Select a club and confirm creation of a new career. Save the previous career first if needed.
+4. Fixtures, finances, squad, tactics, league and analytics now reflect the selected club. Save the new career to SQLite.
+
+The current engine accepts 2–40 clubs (even counts), 11–60 players per club with at least one goalkeeper and ten outfield players, and up to 1,000 free agents. Source manifest, club IDs and managed-player source IDs are retained. Opponents are represented by fixed strength summaries calculated from their starting eleven; the full opposition roster is not yet kept in career storage. Fixtures are generated in-game, not actual real fixture lists.
+
+## Format
+
+See the complete, deliberately fictional example. Required top-level fields:
+- `schema_version`: 1, `league`, `season`: beginning year.
+- `source`: name, reference, as_of (YYYY-MM-DD), rights (`synthetic` or `authorized`), ratings (`simulation inputs`); authorized packs must explicitly set permission_confirmed to true. The reference should identify a permission record without including confidential details.
+- `clubs`: distinct id/name, budget (EUR), players.
+- Each player: distinct id, display name, exact simulation position (GK, LB, CB, RB, DM, CM, LW, ST, RW), age (16–65), attack and defense (1–100), optional fitness (0–100), value (EUR), wage (EUR/week).
+- `free_agents`: optional list using the same player fields.
+
+The importer rejects invalid/duplicate identities, missing source information, missing goalkeeper/outfield slots and invalid numeric bounds. It uses a greedy role-first lineup selector and does not infer precise football positions from broad provider labels. JSON files are capped at 8 MiB. The UI never automatically downloads images or credentials.
+
+## Offline API-Football converter
+
+After obtaining appropriate permission, export the provider's v3 `/players/squads?team=ID` JSON for every selected team. Choose a coherent league and snapshot date. The endpoint identifies current squads, not necessarily the historical season entered in the model. The converter is deliberately offline: it copies player ID, name, age and club ID/name from the exports, but does not treat provider performance scores, roles, wages, market values or budgets as game ratings or facts. Missing ages/model entries or invalid/multiple player IDs cause rejection, not invented data.
+
+Prepare a separate JSON settings file containing:
+- league, season, as_of, permission_reference, permission_confirmed (true only when authorized);
+- clubs: map from provider team ID strings to objects with budget;
+- players: map from provider player ID strings to objects with position, attack, defense, value, wage and optional fitness.
+
+The numeric game-model values must come from our own model or a separately authorized source. Run:
+
+```bash
+python prototype/api_football_import.py --settings local-data/model.json --output local-data/league.fxpack.json local-data/squad-*.json
+```
+
+Import the resulting pack via Data hub. This converter was tested with synthetic, provider-shaped JSON only; no live API has been called and no real player data has been licensed or imported. Future provider authentication, quota-aware synchronization, roster history, normalized player statistics and rating calibration remain outstanding.

@@ -1,12 +1,21 @@
-"""Offscreen smoke checks for all eleven actual Qt screens and key actions."""
+"""Offscreen smoke checks for all twelve actual Qt screens and key actions."""
 import os, unittest
 os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 from PyQt5.QtWidgets import QApplication,QComboBox,QSlider,QTableWidget,QPushButton
 from app import Window, NAV
 from engine import Career
+from data_pack import example_pack,parse_pack,start_career
 class UITests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):cls.app=QApplication.instance() or QApplication([])
+    def test_imported_league_navigation(self):
+        s=start_career(parse_pack(example_pack()), "fx-demo-club-2");w=Window(s);w.show()
+        for _ in range(6):w.s.simulate()
+        w.s.next_season()
+        for i in range(len(NAV)):
+            w.show_page(i);self.app.processEvents();self.assertFalse(w.grab().isNull())
+        self.assertEqual(w.club_label.text(),"SILVERPORT")
+        w.close()
     def test_navigation_and_actions(self):
         w=Window(Career());w.show()
         for i in range(len(NAV)):
