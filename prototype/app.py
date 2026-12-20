@@ -1,14 +1,14 @@
 """FUTAVIX 27 desktop lab. Run app.py; screenshots via --capture directory."""
 import sys, sqlite3
 from pathlib import Path
-from PyQt5.QtWidgets import (QApplication,QMainWindow,QWidget,QLabel,QPushButton,QVBoxLayout,QHBoxLayout,QGridLayout,QTableWidget,QTableWidgetItem,QHeaderView,QComboBox,QSlider,QFrame,QFileDialog,QMessageBox,QInputDialog,QAbstractItemView,QSizePolicy)
+from PyQt5.QtWidgets import (QApplication,QMainWindow,QWidget,QLabel,QPushButton,QVBoxLayout,QHBoxLayout,QGridLayout,QTableWidget,QTableWidgetItem,QHeaderView,QComboBox,QSlider,QFrame,QFileDialog,QMessageBox,QInputDialog,QLineEdit,QSpinBox,QAbstractItemView,QSizePolicy)
 from PyQt5.QtCore import Qt,QTimer
 from PyQt5.QtGui import QPainter,QColor,QPen,QFont
 from engine import Career,FORMATIONS
 from storage import save_sqlite,load_career
 from data_pack import load_pack,start_career,parse_pack,example_pack
-NAV=['Overview','Squad','Tactics','Match centre','League','Transfers','Training','Finance','Career','Fixtures','Analytics','Data hub']
-FILES=['overview','squad','tactics','match-centre','league','transfers','training','finance','career','fixtures','analytics','data-hub']
+NAV=['Overview','Squad','Tactics','Match centre','League','Transfers','Training','Finance','Career','Fixtures','Analytics','Data hub','Contracts','Medical','Rival clubs','Inbox']
+FILES=['overview','squad','tactics','match-centre','league','transfers','training','finance','career','fixtures','analytics','data-hub','contracts','medical','rival-clubs','inbox']
 STYLE='''QWidget{background:#101923;color:#e8eff5;font-family:DejaVu Sans;font-size:13px}
 QFrame#sidebar{background:#0b121b;border-right:1px solid #263746}
 QFrame#panel{background:#162430;border:1px solid #2b3e4d;border-radius:8px}
@@ -20,11 +20,12 @@ QLabel#big{font-size:34px;font-weight:800;color:#39e3ac}
 QLabel#section{font-size:16px;font-weight:700}
 QPushButton{background:#243747;color:#ebf4fb;padding:11px 15px;border:1px solid #385265;border-radius:5px;font-weight:600;text-align:left}
 QPushButton:hover{background:#36566a} QPushButton#primary{background:#2bd3a0;color:#0b2322;border:0;font-weight:800;text-align:center}
-QPushButton#nav{background:transparent;color:#9aafbe;border:0;padding:10px;text-align:left}
+QPushButton#nav{background:transparent;color:#9aafbe;border:0;padding:7px;text-align:left}
 QPushButton#nav:checked{background:#1b3d39;color:#43edb7;border-left:3px solid #39e3ac}
 QTableWidget{background:#15232f;alternate-background-color:#192a38;gridline-color:#263846;border:1px solid #2c4051;selection-background-color:#285e56}
 QHeaderView::section{background:#233745;color:#b9d0dc;padding:10px;border:0;font-weight:700}
 QTableWidget::item{padding:8px} QComboBox{padding:9px;background:#243747;border:1px solid #385265;border-radius:5px}
+QLineEdit,QSpinBox{padding:8px;background:#243747;border:1px solid #385265;border-radius:5px}
 QSlider::groove:horizontal{height:6px;background:#273e4b;border-radius:3px}QSlider::handle:horizontal{width:18px;margin:-6px 0;background:#39e3ac;border-radius:9px}
 '''
 def label(s,style=None):
@@ -92,8 +93,8 @@ class Window(QMainWindow):
     def __init__(self,s=None):
         super().__init__();self.s=s or Career();self.resize(1360,850);self.setWindowTitle('FUTAVIX 27 | Management Lab')
         root=QWidget();self.setCentralWidget(root);outer=QHBoxLayout(root);outer.setContentsMargins(0,0,0,0);outer.setSpacing(0)
-        side=QFrame();side.setObjectName('sidebar');side.setFixedWidth(226);self.side=QVBoxLayout(side);self.side.setContentsMargins(20,25,20,25);self.side.setSpacing(7)
-        self.side.addWidget(label('FUTAVIX  27','brand'));self.side.addWidget(label('FOOTBALL MANAGEMENT LAB','sub'));self.side.addSpacing(26)
+        side=QFrame();side.setObjectName('sidebar');side.setFixedWidth(226);self.side=QVBoxLayout(side);self.side.setContentsMargins(20,25,20,25);self.side.setSpacing(4)
+        self.side.addWidget(label('FUTAVIX  27','brand'));self.side.addWidget(label('FOOTBALL MANAGEMENT LAB','sub'));self.side.addSpacing(14)
         self.buttons=[]
         for i,n in enumerate(NAV):
             b=btn(n,lambda _,i=i:self.show_page(i));b.setCheckable(True);b.setObjectName('nav');self.side.addWidget(b);self.buttons.append(b)
@@ -110,7 +111,7 @@ class Window(QMainWindow):
         head=QWidget();hl=QHBoxLayout(head);hl.setContentsMargins(0,0,0,0)
         titles=QVBoxLayout();titles.addWidget(label(NAV[i],'heading'));titles.addWidget(label(f'{self.s.club}  /  {self.s.league_name}  /  {self.s.season_label}  /  {"Season complete" if self.s.finished else f"Matchweek {self.s.week} of {len(self.s.schedule)}"}','sub'));hl.addLayout(titles,1);hl.addWidget(btn('START NEXT SEASON' if self.s.finished else 'PLAY NEXT MATCH',lambda:self.play(),True));self.body.addWidget(head)
         page=QWidget();self.content=QVBoxLayout(page);self.content.setContentsMargins(0,0,0,0);self.content.setSpacing(13);self.body.addWidget(page,1)
-        [self.overview,self.squad,self.tactics,self.match_centre,self.league,self.transfers,self.training,self.finance,self.career,self.fixtures,self.analytics,self.data_hub][i]()
+        [self.overview,self.squad,self.tactics,self.match_centre,self.league,self.transfers,self.training,self.finance,self.career,self.fixtures,self.analytics,self.data_hub,self.contracts,self.medical,self.rival_clubs,self.inbox][i]()
     def add(self,w,stretch=0):self.content.addWidget(w,stretch)
     def stats(self,items):
         w=QWidget();l=QHBoxLayout(w);l.setContentsMargins(0,0,0,0);l.setSpacing(12)
@@ -126,7 +127,7 @@ class Window(QMainWindow):
     def squad(self):
         self.add(label('Select any player and a starting slot to swap. Goalkeeper and outfield slots are validated.','sub'))
         roles=FORMATIONS[self.s.formation]
-        t=table(['Slot','Player','Natural role','Age','Attack','Defense','Fitness','Value'],[(roles[i] if i<11 else 'BENCH',p.name,p.position,p.age,p.attack,p.defense,f'{p.fitness}%',money(p.value)) for i,p in enumerate(self.s.players)])
+        t=table(['Slot','Player','Role','Age','Attack','Defense','Fitness','Status','Value'],[(roles[i] if i<11 else 'BENCH',p.name,p.position,p.age,p.attack,p.defense,f'{p.fitness}%',f'Out {p.injury_weeks}w' if p.injury_weeks else 'Fit',money(p.value)) for i,p in enumerate(self.s.players)])
         self.add(t,1)
         controls=QWidget();cl=QHBoxLayout(controls);cl.setContentsMargins(0,0,0,0)
         c=QComboBox();c.addItems([f'{i+1} • {r} — {self.s.players[i].name}' for i,r in enumerate(roles)]);cl.addWidget(c,1)
@@ -135,7 +136,10 @@ class Window(QMainWindow):
             if i<0:return
             try:self.s.swap(i,c.currentIndex());self.show_page(1)
             except ValueError as e:QMessageBox.information(self,'Lineup',str(e))
-        cl.addWidget(btn('Swap with selected slot',promote,True));self.add(controls)
+        cl.addWidget(btn('Swap with selected slot',promote,True));cl.addWidget(btn('Refresh fit lineup',self.auto_lineup));self.add(controls)
+    def auto_lineup(self):
+        try:self.s.prepare_lineup();self.show_page(self.current)
+        except ValueError as e:QMessageBox.warning(self,'Lineup',str(e))
     def tactics(self):
         s=self.s;l=self.gridpanels();f,x=panel('Formation board');pitch=Pitch(s);x.addWidget(pitch,1);l.addWidget(f,2)
         f,x=panel('Team instructions');x.addWidget(label('Formation','sub'));combo=QComboBox();combo.addItems(['4-3-3','4-4-2','4-2-3-1']);combo.setCurrentText(s.formation);combo.currentTextChanged.connect(lambda v:(setattr(s,'formation',v),pitch.update()));x.addWidget(combo)
@@ -156,14 +160,40 @@ class Window(QMainWindow):
         self.add(table(['#','Club','P','W','D','L','GF','GA','PTS'],[(i+1,n,*v) for i,(n,v) in enumerate(rows)]),1)
         self.add(label('Double round robin · points, goal difference, goals scored. Legacy imports retain original fixtures.','sub'))
     def transfers(self):
-        s=self.s;self.stats([('TRANSFER FUNDS',money(s.budget),'Available cash'),('SCOUTED PLAYERS',len(s.market),'Available free-agent pool')])
-        t=table(['Player','Position','Age','Rating','Fee','Weekly wage'],[(p.name,p.position,p.age,p.rating,money(p.value),f'€{p.wage:,}') for p in s.market]);self.add(t,1)
+        s=self.s;self.stats([('TRANSFER FUNDS',money(s.budget),'Available cash'),('FREE AGENTS',len(s.market),'Available market'),('RIVAL CLUBS',len(s.rivals),'Negotiable rosters')])
+        selector=QComboBox();selector.addItem('Free-agent pool',None)
+        for name in s.rivals:selector.addItem(name,name)
+        self.add(selector)
+        t=table(['Player','Position','Age','Rating','Asking fee','Weekly wage','Contract'],[]);self.add(t,1)
+        f,l=panel('Transfer offer · EUR');controls=QWidget();cl=QHBoxLayout(controls);cl.setContentsMargins(0,0,0,0)
+        fee=QLineEdit();wage=QLineEdit();years=QSpinBox();years.setRange(2,5);years.setValue(3)
+        for title,input_ in [('Fee',fee),('Weekly wage',wage),('Seasons',years)]:
+            column=QVBoxLayout();column.addWidget(label(title,'sub'));column.addWidget(input_);cl.addLayout(column,1)
+        l.addWidget(controls)
+        status=label('Select a target; the asking fee and wage are prefilled. Four weeks of wages must remain affordable.','sub');l.addWidget(status)
+        def pool():return s.market if selector.currentIndex()==0 else s.rivals[selector.currentData()]
+        def select():
+            i=t.currentRow()
+            if 0<=i<len(pool()):
+                p=pool()[i];fee.setText(str(p.value));wage.setText(str(p.wage))
+            else:fee.clear();wage.clear()
+        def refresh():
+            t.setRowCount(len(pool()))
+            for i,p in enumerate(pool()):
+                for j,v in enumerate((p.name,p.position,p.age,p.rating,money(p.value),f'€{p.wage:,}',p.contract_years)):
+                    t.setItem(i,j,QTableWidgetItem(str(v)))
+            t.clearSelection()
+            if pool():t.selectRow(0)
+            select()
         def buy():
             i=t.currentRow()
             if i<0:return
-            try:s.buy(i);self.show_page(5)
-            except ValueError as e:QMessageBox.information(self,'Transfer',str(e))
-        self.add(btn('Sign selected player',buy,True))
+            try:
+                if s.transfer_offer(selector.currentData(),i,int(fee.text()),int(wage.text()),years.value()):self.show_page(5)
+                else:status.setText('Offer rejected. Review the asking terms or squad availability.')
+            except ValueError as e:status.setText(str(e))
+        t.itemSelectionChanged.connect(select);selector.currentIndexChanged.connect(refresh);refresh()
+        l.addWidget(btn('Sign selected player',buy,True));self.add(f)
     def training(self):
         s=self.s;self.stats([('FITNESS',f'{sum(p.fitness for p in s.players)//len(s.players)}%','Average'),('ATTACK',sum(p.attack for p in s.players)//len(s.players),'Average'),('DEFENSE',sum(p.defense for p in s.players)//len(s.players),'Average')])
         f,l=panel('Choose session');l.addWidget(label('Attack and defense improve an attribute but consume fitness; recovery restores fitness. Two sessions per matchweek.','sub'))
@@ -246,19 +276,77 @@ class Window(QMainWindow):
         l.addWidget(btn('Import local data pack',import_pack,True));l.addWidget(btn('Try fictional sample league',lambda:choose(parse_pack(example_pack()))));self.add(f)
         f,l=panel('Current competition');ids=m.get('clubs',{})
         l.addWidget(table(['Club','Source ID','Model strength'],[(n,ids.get(n,'Built-in'),v) for n,v in s.club_strengths.items()]),1);self.add(f,1)
+    def contracts(self):
+        s=self.s
+        self.stats([('WEEKLY PAYROLL',f'€{sum(p.wage for p in s.players):,}','All managed players'),('EXPIRING',sum(p.contract_years<=1 for p in s.players),'At end of this season'),('SQUAD SIZE',len(s.players),'Players under contract')])
+        t=table(['Player','Role','Age','Seasons left','Weekly wage','Value'],[(p.name,p.position,p.age,p.contract_years,f'€{p.wage:,}',money(p.value)) for p in s.players]);self.add(t,1)
+        f,l=panel('Contract negotiation')
+        controls=QWidget();cl=QHBoxLayout(controls);cl.setContentsMargins(0,0,0,0)
+        wage=QLineEdit();years=QSpinBox();years.setRange(2,5);years.setValue(4)
+        for title,w in [('Weekly wage (EUR)',wage),('Seasons including current',years)]:
+            c=QVBoxLayout();c.addWidget(label(title,'sub'));c.addWidget(w);cl.addLayout(c,1)
+        l.addWidget(controls);status=label('Players may reject lower wages. Expiring players leave at season rollover unless renewed.','sub');l.addWidget(status)
+        def set_wage():
+            if t.currentRow()>=0:wage.setText(str(s.players[t.currentRow()].wage))
+        t.itemSelectionChanged.connect(set_wage)
+        if s.players:t.selectRow(0);set_wage()
+        def renew():
+            if t.currentRow()<0:return
+            try:
+                if s.renew(t.currentRow(),int(wage.text()),years.value()):self.show_page(12)
+                else:status.setText('Renewal rejected. Match the existing wage or offer more.')
+            except ValueError as e:status.setText(str(e))
+        def sell():
+            if t.currentRow()<0:return
+            try:
+                s.sell(t.currentRow());self.show_page(12)
+            except ValueError as e:status.setText(str(e))
+        buttons=QWidget();bl=QHBoxLayout(buttons);bl.setContentsMargins(0,0,0,0);bl.addWidget(btn('Submit renewal',renew,True));bl.addWidget(btn('Sell to funded rival',sell));l.addWidget(buttons);self.add(f)
+    def medical(self):
+        s=self.s;injured=[p for p in s.players if p.injury_weeks]
+        self.stats([('AVAILABLE',len(s.players)-len(injured),'Match selection'),('INJURED',len(injured),'Automatically excluded'),('AVERAGE FITNESS',f'{sum(p.fitness for p in s.players)//len(s.players)}%','Squad readiness')])
+        f,l=panel('Availability report');l.addWidget(table(['Player','Position','Fitness','Availability','Weeks out'],[(p.name,p.position,f'{p.fitness}%', 'Injured' if p.injury_weeks else 'Fit',p.injury_weeks) for p in sorted(s.players,key=lambda p:(-p.injury_weeks,p.fitness))]),1);self.add(f,1)
+        self.add(label('Rest and training affect fitness. Injury timers advance with matches; injured players cannot train attack/defense or start. The starting lineup is repaired before kickoff when necessary.','sub'))
+        controls=QWidget();cl=QHBoxLayout(controls);cl.setContentsMargins(0,0,0,0)
+        def recover():
+            try:s.train('Recovery');self.show_page(13)
+            except ValueError as e:QMessageBox.information(self,'Recovery',str(e))
+        b=btn('Recovery session',recover,True);b.setEnabled(s.sessions<2 and not s.finished);cl.addWidget(b);cl.addWidget(btn('Refresh fit lineup',self.auto_lineup));self.add(controls)
+    def rival_clubs(self):
+        s=self.s;self.stats([('OPPONENTS',len(s.club_strengths)-1,'League competitors'),('FULL ROSTERS',len(s.rivals),'Simulated opposition'),('AI PLAYERS',sum(len(r) for r in s.rivals.values()),'Persistent players')])
+        self.add(label('Rival managers choose fit lineups, update strength, pay wages and may recruit free agents every fourth matchweek. Older imported saves without rosters retain their static summaries.','sub'))
+        c=QComboBox()
+        for name in s.club_strengths:
+            if name!=s.club:c.addItem(name)
+        self.add(c)
+        f,l=panel('Club overview');self.add(f,1)
+        def refresh():
+            while l.count()>1:
+                item=l.takeAt(1)
+                if item.widget():old=item.widget();old.setParent(None);old.deleteLater()
+            name=c.currentText();roster=s.rivals.get(name,[])
+            l.addWidget(label(f'Strength {s.club_strengths[name]}  ·  Budget {money(s.rival_budgets[name])}' if name in s.rival_budgets else f'Static strength {s.club_strengths[name]}','section'))
+            l.addWidget(table(['Player','Position','Age','Rating','Fitness','Contract','Availability'],[(p.name,p.position,p.age,p.rating,f'{p.fitness}%',p.contract_years,f'Out {p.injury_weeks}w' if p.injury_weeks else 'Fit') for p in roster]),1)
+        c.currentTextChanged.connect(refresh);refresh()
+    def inbox(self):
+        s=self.s;self.stats([('CAREER MESSAGES',len(s.news),'Persistent log'),('TRANSFERS',sum(n['category']=='Transfer' for n in s.news),'Market activity'),('MEDICAL',sum(n['category']=='Medical' for n in s.news),'Injury reports')])
+        t=table(['Season','Week','Category','Message'],[(n['season'],n['week'],n['category'],n['message']) for n in reversed(s.news)])
+        t.horizontalHeader().setSectionResizeMode(3,QHeaderView.Stretch)
+        for j in range(3):t.horizontalHeader().setSectionResizeMode(j,QHeaderView.ResizeToContents)
+        self.add(t,1)
 def main():
     app=QApplication(sys.argv);app.setStyle('Fusion');app.setStyleSheet(STYLE)
     s=Career();capture='--capture' in sys.argv
     if capture:
         for _ in range(14):s.simulate()
         s.next_season()
-        for _ in range(3):s.simulate()
+        for _ in range(8):s.simulate()
     window=Window(s);window.show()
     if capture:
         path=Path(sys.argv[sys.argv.index('--capture')+1]);path.mkdir(parents=True,exist_ok=True)
         app.processEvents()
         for i,name in enumerate(FILES):
-            if name=='data-hub':window.s=start_career(parse_pack(example_pack()),'fx-demo-club-1')
+            window.s=start_career(parse_pack(example_pack()),'fx-demo-club-1') if name=='data-hub' else s
             window.show_page(i);app.processEvents();window.grab().save(str(path/(name+'.png')))
         return 0
     return app.exec_()

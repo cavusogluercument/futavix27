@@ -79,7 +79,9 @@ def start_career(pack,club_id):
     career=Career(club=selected['name'],league_name=pack['league'],club_strengths=strengths,
                   season=pack['season'],budget=selected['budget'],standings=standings(strengths),
                   ledger=[('Opening balance',selected['budget'])],players=[Player(**asdict(p)) for p in selected['players']],
-                  market=[Player(**asdict(p)) for p in pack['free_agents']],data_manifest=manifest)
+                  market=[Player(**asdict(p)) for p in pack['free_agents']],data_manifest=manifest,
+                  rivals={c['name']:[Player(**asdict(p)) for p in c['players']] for c in pack['clubs'] if c['id']!=club_id},
+                  rival_budgets={c['name']:c['budget'] for c in pack['clubs'] if c['id']!=club_id})
     career.validate();return career
 
 def example_pack():
@@ -88,7 +90,7 @@ def example_pack():
     for j,name in enumerate(('Copper Coast','Pine Valley','Silverport','Aurora Borough')):
         roster=[]
         for i,p in enumerate(make_players(300+j)):
-            row=asdict(p);row.pop('source_id');row.update(id=f'fx-demo-{j}-{i}',name=f'{name.split()[0]} Player {i+1}')
+            row=asdict(p);row.pop('source_id');row.pop('contract_years');row.pop('injury_weeks');row.update(id=f'fx-demo-{j}-{i}',name=f'{name.split()[0]} Player {i+1}')
             roster.append(row)
         clubs.append(dict(id=f'fx-demo-club-{j}',name=name,budget=12000000,players=roster))
     return dict(schema_version=1,league='FUTAVIX Example League',season=2026,source=dict(name='FUTAVIX sample pack',reference='Fictional test fixture',as_of='2026-12-20',rights='synthetic',ratings='simulation inputs'),clubs=clubs,free_agents=[])

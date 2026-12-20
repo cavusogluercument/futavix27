@@ -1,7 +1,7 @@
-"""Offscreen smoke checks for all twelve actual Qt screens and key actions."""
+"""Offscreen smoke checks for all sixteen actual Qt screens and key actions."""
 import os, unittest
 os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
-from PyQt5.QtWidgets import QApplication,QComboBox,QSlider,QTableWidget,QPushButton
+from PyQt5.QtWidgets import QApplication,QComboBox,QSlider,QTableWidget,QPushButton,QSpinBox,QLineEdit
 from app import Window, NAV
 from engine import Career
 from data_pack import example_pack,parse_pack,start_career
@@ -16,6 +16,21 @@ class UITests(unittest.TestCase):
             w.show_page(i);self.app.processEvents();self.assertFalse(w.grab().isNull())
         self.assertEqual(w.club_label.text(),"SILVERPORT")
         w.close()
+    def test_management_actions(self):
+        w=Window(Career());w.show();w.show_page(12);self.app.processEvents()
+        p=w.s.players[0]
+        w.content.parentWidget().findChild(QSpinBox).setValue(5)
+        next(b for b in w.content.parentWidget().findChildren(QPushButton) if b.text()=='Submit renewal').click()
+        self.assertEqual(p.contract_years,5)
+        w.show_page(5);self.app.processEvents()
+        w.content.parentWidget().findChild(QComboBox).setCurrentIndex(1);self.app.processEvents()
+        target=w.s.rivals[next(iter(w.s.rivals))][12]
+        w.content.parentWidget().findChild(QTableWidget).selectRow(12)
+        next(b for b in w.content.parentWidget().findChildren(QPushButton) if b.text()=='Sign selected player').click()
+        self.assertIn(target,w.s.players)
+        w.show_page(13);self.app.processEvents()
+        next(b for b in w.content.parentWidget().findChildren(QPushButton) if b.text()=='Recovery session').click()
+        self.assertEqual(w.s.sessions,1);w.close()
     def test_navigation_and_actions(self):
         w=Window(Career());w.show()
         for i in range(len(NAV)):

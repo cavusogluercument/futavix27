@@ -13,11 +13,16 @@
 - New career club selection, variable even-numbered leagues, data hub, SQLite v2 and 31 tests.
 - Public example contains fictional data only.
 
+## Completed — v0.4.0-alpha
+- Persistent rival rosters, finances, rule-based recruitment and dynamic strength.
+- Transfer offers, sales, renewals, contract expiry and simulated injuries.
+- Four new screens, 16 actual screenshots, SQLite v3 migration and 45 tests.
+
 ## Next milestones
 1. Verify .NET core build and xUnit tests; unify desktop and C# simulation interfaces.
 2. Obtain explicit data/game rights; implement authenticated provider synchronization, a full normalized master database and independent rating model.
 3. Calibrate the match model against appropriately licensed aggregate statistics.
-4. Add AI managers, scouting and negotiations, injuries, contracts, newgen players, retirement, promotions/relegation and multiple leagues.
+4. Expand AI managers with richer tactics and scouting; add suspensions, agents, transfer windows, newgen players, retirement, promotions/relegation and multiple leagues.
 5. Connect Godot presentation to the C# engine and add event-driven match playback.
 6. Add Turkish localization, packaging, save migrations and Windows verification.
 

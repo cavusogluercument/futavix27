@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field, asdict
 import random, math, json
 from pathlib import Path
+from world import eligible,select_lineup,update_fitness,strength,check_offer
 
 USER_CLUB='North Harbour FC'
 NAMES=['Atlas City','Cedar Athletic','Marina United','Riverside FC','Ironvale Town','Summit Rovers','Westfield SC']
@@ -22,6 +23,8 @@ class Player:
     value: int
     wage: int
     source_id: str=''
+    contract_years: int=4
+    injury_weeks: int=0
     @property
     def rating(self):return round((self.attack+self.defense)/2)
 
@@ -94,6 +97,90 @@ class Career:
     league_name: str="Demo League"
     club_strengths: dict=field(default_factory=lambda:{USER_CLUB:78,**STRENGTH})
     data_manifest: dict=field(default_factory=dict)
+    rivals: dict=field(default_factory=dict)
+    rival_budgets: dict=field(default_factory=dict)
+    news: list=field(default_factory=list)
+
+    def __post_init__(self):
+        # Only the built-in fictional league gets generated opposition identities.
+        # Old imported data packs keep their static historical strength summaries.
+        if not self.rivals and not self.data_manifest and self.club==USER_CLUB and set(self.club_strengths)==set(CLUBS):
+            self.rivals={}
+            for i,name in enumerate(NAMES):
+                squad=make_players(100+i)
+                for j,p in enumerate(squad):
+                    p.name=f'{name.split()[0]} {p.name}';p.source_id=f'fictional-rival-{i}-{j}'
+                self.rivals[name]=squad
+            self.rival_budgets={n:12000000 for n in self.rivals}
+        for n in self.rivals:self.rival_budgets.setdefault(n,12000000)
+
+    def log(self,category,message):
+        self.news.append(dict(season=self.season,week=self.week,category=category,message=message))
+
+    def prepare_lineup(self):
+        self.players=select_lineup(self.players,FORMATIONS[self.formation],keep=True)
+
+    def renew(self,index,wage,years):
+        if not 0<=index<len(self.players):raise ValueError('Select a squad player')
+        p=self.players[index]
+        if not check_offer(p,p.value,wage,years):return False
+        if max(0,wage-p.wage)*4>max(0,self.budget):raise ValueError('Insufficient wage reserve')
+        p.wage=wage;p.contract_years=years
+        self.log('Contract',f'{p.name} renewed for {years} seasons')
+        return True
+
+    def transfer_offer(self,seller,index,fee,wage,years):
+        if len(self.players)>=60:raise ValueError('Squad limit is 60 players')
+        pool=self.market if seller is None else self.rivals.get(seller)
+        if pool is None or not 0<=index<len(pool):raise ValueError('Select an available player')
+        p=pool[index]
+        if not check_offer(p,fee,wage,years):
+            self.log('Transfer',f'Offer for {p.name} rejected: asking fee or wage not met');return False
+        if fee+4*wage>self.budget:raise ValueError('Insufficient transfer and four-week wage reserve')
+        if seller is not None and not eligible([q for q in pool if q is not p]):
+            self.log('Transfer',f'{seller} refused to weaken the eligible squad');return False
+        pool.pop(index);p.wage=wage;p.contract_years=years
+        self.players.append(p);self.budget-=fee;self.ledger.append(('Transfer: '+p.name,-fee))
+        if seller is not None:self.rival_budgets[seller]+=fee
+        self.log('Transfer',f'{p.name} joined from {seller or "free-agent pool"} for EUR {fee:,}')
+        return True
+
+    def sell(self,index):
+        if not 0<=index<len(self.players):raise ValueError('Select a squad player')
+        p=self.players[index]
+        if not eligible([q for q in self.players if q is not p]):raise ValueError('Sale would leave too few eligible players')
+        bidders=[n for n in self.rivals if self.rival_budgets[n]>=p.value and len(self.rivals[n])<60]
+        if not bidders:raise ValueError('No rival has the funds and roster space')
+        buyer=max(bidders,key=lambda n:self.rival_budgets[n])
+        self.players.pop(index);self.prepare_lineup();self.rivals[buyer].append(p)
+        self.rival_budgets[buyer]-=p.value;self.budget+=p.value;self.ledger.append(('Sale: '+p.name,p.value))
+        p.contract_years=max(2,p.contract_years)
+        self.log('Transfer',f'{p.name} sold to {buyer} for EUR {p.value:,}')
+        return buyer
+
+    def rival_week(self):
+        # AI selects fit players, trains reserves and updates the strength used by fixtures.
+        for name,roster in self.rivals.items():
+            roster[:]=select_lineup(roster,FORMATIONS['4-3-3'])
+            self.club_strengths[name]=strength(roster)
+
+    def advance_rivals(self):
+        for name,roster in self.rivals.items():
+            # The counterpart fixture was actually played this week.
+            home=any(a==name for a,b in self.schedule[self.week-1])
+            self.rival_budgets[name]+=(350000 if home else 150000)-sum(p.wage for p in roster)
+            p=update_fitness(roster,60,f'{self.season}:{self.week}:{name}:injury')
+            if p:self.log('Medical',f'{name}: {p.name} unavailable for {p.injury_weeks} weeks')
+            for p in roster[11:]:
+                if not p.injury_weeks and p.age<=25:p.attack=min(100,p.attack+int(self.week%4==0))
+        # Every fourth week one solvent rival may acquire a free agent.
+        if self.week%4==0 and self.market:
+            for name in sorted(self.rivals,key=lambda n:self.rival_budgets[n],reverse=True):
+                roster=self.rivals[name];candidates=[p for p in self.market if p.value+4*p.wage<=self.rival_budgets[name] and p.rating>min(q.rating for q in roster)]
+                if len(roster)<22 and candidates:
+                    p=max(candidates,key=lambda q:q.rating);self.market.remove(p);roster.append(p);p.contract_years=3
+                    self.rival_budgets[name]-=p.value;self.log('Transfer',f'{name} signed {p.name} from the market');break
+
 
     @property
     def schedule(self):return legacy_fixtures() if self.legacy_schedule else fixtures(self.club_strengths)
@@ -113,6 +200,7 @@ class Career:
     def ranking(self):return sorted(self.standings.items(),key=lambda q:(-q[1][-1],-(q[1][4]-q[1][5]),-q[1][4],q[0]))
     def swap(self, a, b):
         if not (0<=a<len(self.players) and 0<=b<len(self.players)):raise ValueError('Invalid player selection')
+        if (a<11 and self.players[b].injury_weeks) or (b<11 and self.players[a].injury_weeks):raise ValueError('Injured players cannot start')
         # The first starting slot must remain occupied by a goalkeeper.
         if (a==0 and self.players[b].position!='GK') or (b==0 and self.players[a].position!='GK'):
             raise ValueError('The goalkeeper slot requires a goalkeeper')
@@ -122,6 +210,7 @@ class Career:
         self.players[a],self.players[b]=self.players[b],self.players[a]
     def simulate(self):
         if self.finished:raise ValueError('Season complete; start the next season')
+        self.prepare_lineup();self.rival_week();self.club_strengths[self.club]=strength(self.players)
         eleven=self.players[:11]
         if len(eleven)!=11 or eleven[0].position!='GK' or any(p.position=='GK' for p in eleven[1:]):
             raise ValueError('Starting lineup needs one goalkeeper and ten outfield players')
@@ -147,8 +236,9 @@ class Career:
         income=350000 if self.home else 150000
         wages=sum(p.wage for p in self.players)
         self.budget+=income-wages;self.ledger.extend([('Match income',income),('Weekly wages',-wages)])
-        for p in eleven:p.fitness=max(50,p.fitness-5)
-        for p in self.players[11:]:p.fitness=min(100,p.fitness+2)
+        injured=update_fitness(self.players,self.press,f"{self.season}:{self.week}:{self.club}:injury")
+        if injured:self.log("Medical",f"{injured.name} unavailable for {injured.injury_weeks} weeks")
+        self.advance_rivals()
         self.week+=1;self.sessions=0
         return result
     def record(self,a,b,ga,gb):
@@ -157,17 +247,28 @@ class Career:
             row[4]+=x;row[5]+=y;row[6]+=3 if x>y else int(x==y)
     def next_season(self):
         if not self.finished:raise ValueError('Finish the current season first')
+        retained=[p for p in self.players if p.contract_years>1]
+        if not (any(p.position=='GK' for p in retained) and sum(p.position!='GK' for p in retained)>=10):
+            raise ValueError('Renew or recruit enough players before starting the next season')
         self.archives.append({'season':self.season,'standings':self.standings,'results':self.results,
                               'history':self.history,'legacy_schedule':self.legacy_schedule})
         self.season+=1;self.week=1;self.standings=standings(self.club_strengths);self.results=[];self.history=[]
         self.legacy_schedule=False;self.sessions=0
-        for p in self.players:p.age+=1;p.fitness=100
-        for p in self.market:p.age+=1
+        expired=[p for p in self.players if p.contract_years<=1]
+        self.players=retained
+        for p in expired:
+            p.contract_years=4;self.market.append(p);self.log('Contract',f'{p.name} left at contract expiry')
+        for p in self.players:p.age+=1;p.fitness=100;p.injury_weeks=0;p.contract_years-=1
+        for p in self.market:p.age+=1;p.injury_weeks=0
+        for name,roster in self.rivals.items():
+            for p in roster:
+                p.age+=1;p.fitness=100;p.injury_weeks=0;p.contract_years=max(2,p.contract_years-1)
+        self.prepare_lineup();self.rival_week()
     def buy(self,index):
+        # Compatibility helper: submit the listed fee and wage for four seasons.
         if not 0<=index<len(self.market):raise ValueError('Select a valid player')
         p=self.market[index]
-        if p.value>self.budget:raise ValueError('Insufficient funds')
-        self.budget-=p.value;self.ledger.append(('Transfer: '+p.name,-p.value));self.players.append(self.market.pop(index))
+        return self.transfer_offer(None,index,p.value,p.wage,4)
     def train(self,focus):
         if self.finished:raise ValueError('Season complete')
         if self.sessions>=2:raise ValueError('Two training sessions allowed per matchweek')
@@ -175,7 +276,8 @@ class Career:
             for p in self.players:p.fitness=min(100,p.fitness+6)
         elif focus in ('Attack','Defense'):
             key=focus.lower()
-            for p in self.players:setattr(p,key,min(100,getattr(p,key)+1));p.fitness=max(50,p.fitness-3)
+            for p in self.players:
+                if not p.injury_weeks:setattr(p,key,min(100,getattr(p,key)+1));p.fitness=max(50,p.fitness-3)
         else:raise ValueError('Unknown focus')
         self.sessions+=1
     def save(self,path):
@@ -191,6 +293,7 @@ class Career:
             for r in d.get('history',[]):r.setdefault('venue','Home')
         d['players']=[Player(**p) for p in d['players']]
         d['market']=[Player(**p) for p in d['market']]
+        if 'rivals' in d:d['rivals']={n:[Player(**p) for p in roster] for n,roster in d['rivals'].items()}
         career=cls(**d);career.validate()
         return career
     def validate(self):
@@ -202,8 +305,13 @@ class Career:
             raise ValueError('Invalid career settings')
         if not 0<=self.sessions<=2 or len(self.players)<11 or set(self.standings)!=set(self.club_strengths):
             raise ValueError('Invalid career state')
-        for p in self.players+self.market:
-            if not isinstance(p.name,str) or not p.name or not (1<=p.attack<=100 and 1<=p.defense<=100 and 0<=p.fitness<=100 and p.age>=16 and p.value>=0 and p.wage>=0):
+        if set(self.rivals)-set(self.club_strengths) or self.club in self.rivals or set(self.rival_budgets)!=set(self.rivals):raise ValueError('Invalid rival clubs')
+        all_players=self.players+self.market+[p for roster in self.rivals.values() for p in roster]
+        ids=[p.source_id for p in all_players if p.source_id]
+        if len(set(ids))!=len(ids):raise ValueError('Duplicate player source identity')
+        if any(not eligible(roster) for roster in self.rivals.values()):raise ValueError('Invalid rival lineup')
+        for p in all_players:
+            if not isinstance(p.name,str) or not p.name or not (1<=p.attack<=100 and 1<=p.defense<=100 and 0<=p.fitness<=100 and p.age>=16 and p.value>=0 and p.wage>=0 and type(p.contract_years) is int and 1<=p.contract_years<=5 and type(p.injury_weeks) is int and 0<=p.injury_weeks<=3):
                 raise ValueError('Invalid player record')
         if len(self.history)!=self.week-1 or any(len(v)!=7 for v in self.standings.values()):
             raise ValueError('Inconsistent matchweek history')

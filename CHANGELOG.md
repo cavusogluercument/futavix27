@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0-alpha — Career world
+- Persisted rival squads and budgets; rule-based rival lineup selection, payroll, training and free-agent recruitment.
+- Added fee/wage/term offers, rejection, sales and two-sided transfer accounting.
+- Added contract renewals and expiry, injury timers, fit-lineup repair and a persistent inbox.
+- Added Contracts, Medical, Rival clubs and Inbox screens; renewed all 16 actual captures.
+- Added SQLite v3 with v1/v2 and JSON compatibility; legacy missing opposition identities are not fabricated for custom imports.
+- Validated 45 local Python tests. Real-world data, live API, .NET and Windows execution remain unverified.
+
 ## 0.3.0-alpha — Data integration foundation
 - Added local data-pack validation, club selection and dynamic even-sized leagues (2–40 clubs).
 - Added source IDs and dataset manifest persistence in SQLite v2; reads v1 and legacy JSON.

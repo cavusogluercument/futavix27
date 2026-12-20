@@ -1,4 +1,4 @@
-# Data pack integration — v0.3.0-alpha
+# Data pack integration — v0.4.0-alpha
 
 The game can initialize a new career using a normalized JSON data pack. The public repository includes only fictional data. Do not commit proprietary snapshots, keys, logos, portraits or paid datasets. Place local authorized snapshots, model settings and output in the ignored `local-data/` folder. Confirm the provider and rights holders allow the intended game use, local caching, distribution and commercial use where applicable. A permission declaration is not a license audit.
 
@@ -16,7 +16,7 @@ The game can initialize a new career using a normalized JSON data pack. The publ
 3. Select a club and confirm creation of a new career. Save the previous career first if needed.
 4. Fixtures, finances, squad, tactics, league and analytics now reflect the selected club. Save the new career to SQLite.
 
-The current engine accepts 2–40 clubs (even counts), 11–60 players per club with at least one goalkeeper and ten outfield players, and up to 1,000 free agents. Source manifest, club IDs and managed-player source IDs are retained. Opponents are represented by fixed strength summaries calculated from their starting eleven; the full opposition roster is not yet kept in career storage. Fixtures are generated in-game, not actual real fixture lists.
+The current engine accepts 2–40 clubs (even counts), 11–60 players per club with at least one goalkeeper and ten outfield players, and up to 1,000 free agents. Source manifest, club IDs, all player source IDs, roster ownership and club budgets are retained in newly imported careers. Every opposition roster is persisted, and rule-based AI updates its lineup, fitness and strength. Old v1/v2 custom careers lacked opponent rosters and retain their static summaries; import a new pack to obtain full rosters. Contract and injury fields start with simulated defaults (four seasons and no injury). Fixtures are generated in-game, not actual real fixture lists.
 
 ## Format
 

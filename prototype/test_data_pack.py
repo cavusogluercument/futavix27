@@ -36,11 +36,14 @@ class DataPackTests(unittest.TestCase):
             with closing(sqlite3.connect(p)) as db:
                 with db:
                     db.execute('ALTER TABLE players DROP COLUMN source_id')
-                    db.execute("DELETE FROM meta WHERE key IN ('club','league_name','club_strengths','data_manifest')")
+                    db.execute('ALTER TABLE players DROP COLUMN contract_years')
+                    db.execute('ALTER TABLE players DROP COLUMN injury_weeks')
+                    db.execute('DROP TABLE rival_players')
+                    db.execute("DELETE FROM meta WHERE key IN ('club','league_name','club_strengths','data_manifest','rival_budgets','news')")
                     db.execute('PRAGMA user_version=1')
             b=load_career(p);self.assertEqual(json.loads(json.dumps(asdict(s))),json.loads(json.dumps(asdict(b))))
             save_sqlite(b,p)
-            with closing(sqlite3.connect(p)) as db:self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0],2)
+            with closing(sqlite3.connect(p)) as db:self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0],3)
     def test_pack_file(self):
         p=Path(__file__).resolve().parent.parent/'examples'/'fictional-data-pack.json'
         self.assertEqual(load_pack(p)['league'],self.raw['league'])
