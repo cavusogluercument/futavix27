@@ -1,4 +1,4 @@
-"""Offscreen smoke checks for all nine actual Qt screens and key actions."""
+"""Offscreen smoke checks for all eleven actual Qt screens and key actions."""
 import os, unittest
 os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 from PyQt5.QtWidgets import QApplication,QComboBox,QSlider,QTableWidget,QPushButton
@@ -21,5 +21,13 @@ class UITests(unittest.TestCase):
         w.content.parentWidget().findChild(QTableWidget).selectRow(0)
         next(b for b in w.content.parentWidget().findChildren(QPushButton) if b.text()=='Sign selected player').click()
         self.assertEqual(len(w.s.players),17)
+        w.show_page(9);self.app.processEvents()
+        w.content.parentWidget().findChild(QComboBox).setCurrentIndex(1)
+        self.app.processEvents();self.assertEqual(w.content.parentWidget().findChild(QTableWidget).rowCount(),56)
+        w.show_page(1);self.app.processEvents()
+        w.content.parentWidget().findChild(QTableWidget).selectRow(14)
+        w.content.parentWidget().findChild(QComboBox).setCurrentIndex(9)
+        next(b for b in w.content.parentWidget().findChildren(QPushButton) if b.text()=='Swap with selected slot').click()
+        self.assertEqual(w.s.players[9].position,'ST')
         w.close()
 if __name__=='__main__':unittest.main()

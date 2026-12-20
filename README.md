@@ -1,4 +1,4 @@
-# FUTAVIX 27
+# FUTAVIX 27 — v0.2.0-alpha
 
 **Engineer Your Victory.** | Engineering-driven football management simulation
 
@@ -11,18 +11,20 @@ FUTAVIX 27 (FX27) is an independent football management simulation project. This
 | Module | Implemented in the desktop lab |
 | --- | --- |
 | Overview | Club balance, squad fitness, next fixture and recent results |
-| Squad | 16-player initial squad, attributes and reserve promotion |
-| Tactics | Three formations, pitch diagram, pressing and tempo settings |
+| Squad | 16-player initial squad, natural/assigned roles, validated starting-slot swaps |
+| Tactics | Three formations, player-labelled tactical board, role mismatch penalty, press and tempo settings |
 | Match centre | Seeded Poisson score generation, xG and goal-event timeline |
-| League | Eight fictional clubs, 14 matchweeks, dynamic standings |
+| League | Eight fictional clubs, 14 matchweeks, 56 matches per season, dynamic standings |
 | Transfers | Scouting pool, signing players, budget deduction |
-| Training | Attack, defense and recovery sessions |
-| Finance | Weekly wages, match income, transfer ledger |
-| Career | Local JSON save and load |
+| Training | Attack, defense and recovery; two sessions per matchweek |
+| Finance | Weekly wages, home/away match income, transfer ledger |
+| Career | Multi-season career, SQLite saves, legacy JSON import, season archive |
+| Fixtures | Complete double round-robin schedule with results and filters |
+| Analytics | Win rate, goal difference and xG/xGA chart |
 
 ## Screenshots
 
-All images below are actual Qt application window captures from a deterministic demo career after three matches. They are not mockups or screenshots of another game.
+All images below are actual Qt application window captures from a deterministic demo career after one complete season and three matches of the next. They are not mockups or screenshots of another game.
 
 ### Squad management
 ![Squad management](docs/screenshots/squad.png)
@@ -48,6 +50,12 @@ All images below are actual Qt application window captures from a deterministic 
 ### Career persistence
 ![Career](docs/screenshots/career.png)
 
+### Fixtures
+![Fixtures](docs/screenshots/fixtures.png)
+
+### Performance analytics
+![Analytics](docs/screenshots/analytics.png)
+
 ## Quick start — desktop prototype
 
 Requires Python 3.10+ and a supported PyQt5 installation. Windows PowerShell:
@@ -69,7 +77,7 @@ python -m pip install -r prototype/requirements.txt
 python prototype/app.py
 ```
 
-Start on Overview; prepare your formation and use **Play next match** to advance. Sign players, train the squad and save a career from the navigation menu. The current prototype ends after 14 matchweeks.
+Start on Overview; prepare your formation and use **Play next match** to advance. Sign players, train the squad and save a career from the navigation menu. After 14 matchweeks, start the next season to preserve previous tables/results in the archive. Save to SQLite; legacy JSON saves can be loaded (their existing schedule is retained through the end of that season).
 
 ## Testing and reproducing screenshots
 
@@ -78,7 +86,7 @@ python -m unittest discover -s prototype -v
 python prototype/app.py --capture docs/screenshots
 ```
 
-Set `QT_QPA_PLATFORM=offscreen` for headless Qt execution. Tested in Linux offscreen mode: **9 Python tests passed** (8 engine checks, 1 UI smoke test navigating all nine screens and exercising tactics, match and transfer). Windows execution is not yet verified. Screenshots use the application itself via QWidget.grab.
+Set `QT_QPA_PLATFORM=offscreen` for headless Qt execution. Tested in Linux offscreen mode: **20 Python tests passed** (19 engine/storage checks and 1 UI smoke test navigating all eleven screens, including tactics, match, transfer, fixtures and lineup). Windows execution is not yet verified. Screenshots use the application itself via QWidget.grab.
 
 ## C# simulation core (existing Stage 2)
 
@@ -97,8 +105,10 @@ The C# engine is preserved as the intended long-term core; the Python/Qt lab is 
 ```text
 prototype/                   Runnable Python/Qt sandbox
   app.py                     Desktop navigation, tables, tactical pitch
-  engine.py                  Career state and simplified match model
+  engine.py                  Round-robin fixtures, seasons and match model
+  storage.py                 Versioned SQLite persistence and legacy JSON import
   test_engine.py             Engine regression checks
+  test_career_v02.py         Fixtures, season transitions, persistence, migration
   test_ui.py                 Desktop UI smoke test
 src/
   Futavix.Core/              C# player and club domain models
@@ -106,9 +116,11 @@ src/
   Futavix.Cli/               C# command-line example
 tests/Futavix.Tests/         xUnit tests
 docs/
-  screenshots/               Nine actual application screenshots
+  screenshots/               Eleven actual application screenshots
   ROADMAP.md                 Milestones and planned work
   DATA_LICENSES.md           Data and brand policy
+  SAVE_FORMAT.md             SQLite schema and migration notes
+  VALIDATION.md              Validation results and limits
 .github/workflows/ci.yml     Automated checks
 ```
 
@@ -116,13 +128,15 @@ docs/
 
 - Fictional players and clubs only; no live or licensed player database yet.
 - Simplified independent Poisson model; coefficients and simulated xG are illustrative and not calibrated against real football data.
-- Opponent score simulation is simplified; a full home/away scheduling system, AI managers, injuries, negotiations, staff, 2D animated matches and 3D graphics are not implemented.
+- Opponent score simulation is simplified; AI managers, injuries, negotiations, staff, 2D animated matches and 3D graphics are not implemented.
 - The formation board is a tactical diagram, not a live match animation.
-- Training is intentionally unrestricted in this sandbox. Career length is limited to 14 matchweeks; no promotion, relegation or new season transitions.
-- Qt lab is English-only at present. Godot/C# integration, SQLite and Turkish localization are future work.
+- Training is limited to two sessions per matchweek. Seasons repeat with the same fictional clubs; no promotion, relegation, retirements or youth generation. The finite transfer pool does not replenish yet.
+- Qt lab is English-only at present. Godot/C# integration and Turkish localization are future work. SQLite now stores prototype career data, not licensed player databases.
 - This is an alpha prototype, not a production-ready commercial game.
 
 ## Roadmap and rights
+
+Read the [SQLite data model and migration notes](docs/SAVE_FORMAT.md) and [validation results](docs/VALIDATION.md).
 
 See [the development roadmap](docs/ROADMAP.md) and [data policy](docs/DATA_LICENSES.md). The project is independent of Football Manager and other football games. FUTAVIX is a working name pending trademark clearance. No third-party club logos, photographs, proprietary game assets or databases are distributed.
 

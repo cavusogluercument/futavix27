@@ -1,0 +1,58 @@
+"""Versioned SQLite save format; writes are atomic and legacy JSON is supported."""
+import json, os, sqlite3, tempfile
+from dataclasses import asdict
+from pathlib import Path
+from contextlib import closing
+from engine import Career
+
+SCHEMA_VERSION=1
+SCHEMA="""
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE players (pool TEXT NOT NULL CHECK(pool IN ('squad','market')), idx INTEGER NOT NULL,
+ name TEXT NOT NULL, position TEXT NOT NULL, age INTEGER NOT NULL, attack INTEGER NOT NULL,
+ defense INTEGER NOT NULL, fitness INTEGER NOT NULL, value INTEGER NOT NULL, wage INTEGER NOT NULL,
+ PRIMARY KEY(pool,idx));
+CREATE TABLE standings (club TEXT PRIMARY KEY, played INTEGER, wins INTEGER, draws INTEGER, losses INTEGER, gf INTEGER, ga INTEGER, points INTEGER);
+CREATE TABLE results (week INTEGER, home TEXT, away TEXT, home_goals INTEGER, away_goals INTEGER, PRIMARY KEY(week,home));
+CREATE TABLE history (week INTEGER PRIMARY KEY, payload TEXT NOT NULL);
+CREATE TABLE ledger (idx INTEGER PRIMARY KEY, description TEXT, amount INTEGER);
+CREATE TABLE season_archive (season INTEGER PRIMARY KEY, payload TEXT NOT NULL);
+"""
+def save_sqlite(career,path):
+    career.validate()
+    path=Path(path)
+    fd,tmp=tempfile.mkstemp(prefix='.futavix-',suffix='.tmp',dir=path.parent);os.close(fd)
+    try:
+        with closing(sqlite3.connect(tmp)) as db:
+            with db:
+                db.executescript(SCHEMA)
+                db.execute(f'PRAGMA user_version={SCHEMA_VERSION}')
+                for k in ('week','budget','formation','press','tempo','season','legacy_schedule','sessions'):
+                    db.execute('INSERT INTO meta VALUES (?,?)',(k,json.dumps(getattr(career,k))))
+                for pool,items in [('squad',career.players),('market',career.market)]:
+                    db.executemany('INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?)',[
+                        (pool,i,p.name,p.position,p.age,p.attack,p.defense,p.fitness,p.value,p.wage) for i,p in enumerate(items)])
+                db.executemany('INSERT INTO standings VALUES (?,?,?,?,?,?,?,?)',[(n,*v) for n,v in career.standings.items()])
+                db.executemany('INSERT INTO results VALUES (?,?,?,?,?)',[(r['week'],r['home'],r['away'],r['home_goals'],r['away_goals']) for r in career.results])
+                db.executemany('INSERT INTO history VALUES (?,?)',[(r['week'],json.dumps(r)) for r in career.history])
+                db.executemany('INSERT INTO ledger VALUES (?,?,?)',[(i,n,v) for i,(n,v) in enumerate(career.ledger)])
+                db.executemany('INSERT INTO season_archive VALUES (?,?)',[(r['season'],json.dumps(r)) for r in career.archives])
+        os.replace(tmp,path)
+    finally:
+        if os.path.exists(tmp):os.unlink(tmp)
+
+def load_career(path):
+    path=Path(path)
+    if path.suffix.lower()=='.json':return Career.load(path)
+    with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)) as db:
+        db.row_factory=sqlite3.Row
+        if db.execute('PRAGMA user_version').fetchone()[0]!=SCHEMA_VERSION:raise ValueError('Unsupported save version')
+        d={row['key']:json.loads(row['value']) for row in db.execute('SELECT * FROM meta')}
+        for pool,key in [('squad','players'),('market','market')]:
+            d[key]=[dict(row) for row in db.execute('SELECT name,position,age,attack,defense,fitness,value,wage FROM players WHERE pool=? ORDER BY idx',(pool,))]
+        d['standings']={row['club']:list(row)[1:] for row in db.execute('SELECT * FROM standings')}
+        d['results']=[dict(row) for row in db.execute('SELECT * FROM results ORDER BY week,rowid')]
+        d['history']=[json.loads(row[0]) for row in db.execute('SELECT payload FROM history ORDER BY week')]
+        d['ledger']=[list(row) for row in db.execute('SELECT description,amount FROM ledger ORDER BY idx')]
+        d['archives']=[json.loads(row[0]) for row in db.execute('SELECT payload FROM season_archive ORDER BY season')]
+    return Career.from_dict(d)

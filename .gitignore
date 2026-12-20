@@ -6,3 +6,8 @@ __pycache__/
 .venv/
 *.user
 futavix-save.json
+
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
