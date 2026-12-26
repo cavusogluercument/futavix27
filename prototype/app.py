@@ -6,7 +6,7 @@ from PyQt5.QtCore import Qt,QTimer
 from PyQt5.QtGui import QPainter,QColor,QPen,QFont
 from engine import Career,FORMATIONS
 from storage import save_sqlite,load_career
-from data_pack import load_pack,load_pack_directory,start_career,parse_pack,example_pack
+from data_pack import load_pack,load_pack_directory,start_career,start_world_career,parse_pack,example_pack
 NAV=['Overview','Squad','Tactics','Match centre','League','Transfers','Training','Finance','Career','Fixtures','Analytics','Data hub','Contracts','Medical','Rival clubs','Inbox']
 FILES=['overview','squad','tactics','match-centre','league','transfers','training','finance','career','fixtures','analytics','data-hub','contracts','medical','rival-clubs','inbox']
 STYLE='''QWidget{background:#101923;color:#e8eff5;font-family:DejaVu Sans;font-size:13px}
@@ -170,8 +170,16 @@ class Window(QMainWindow):
         r=self.s.history[-1];self.stats([(self.s.club.upper(),r['home'],f"xG {r['xgh']:.2f}"),('FULL TIME',f"{r['home']} – {r['away']}",f"Matchweek {r['week']} · {r.get('venue','Home')}"),(r['opponent'].upper(),r['away'],f"xG {r['xga']:.2f}")])
         f,l=panel('Goal timeline');l.addWidget(table(['Minute','Team','Event'],[(f"{m}′",n,k) for m,n,k in r['events']] or [('—','—','No goals')]),1);self.add(f,1)
     def league(self):
-        rows=self.s.ranking
-        self.add(table(['#','Club','P','W','D','L','GF','GA','PTS'],[(i+1,n,*v) for i,(n,v) in enumerate(rows)]),1)
+        selector=QComboBox();selector.addItems([self.s.league_name,*self.s.other_leagues]);self.add(selector)
+        holder=QVBoxLayout();self.content.addLayout(holder,1)
+        def refresh():
+            while holder.count():
+                item=holder.takeAt(0)
+                if item.widget():item.widget().deleteLater()
+            name=selector.currentText()
+            rows=self.s.ranking if name==self.s.league_name else sorted(self.s.other_leagues[name]['standings'].items(),key=lambda q:(-q[1][-1],-(q[1][4]-q[1][5]),-q[1][4],q[0]))
+            holder.addWidget(table(['#','Club','P','W','D','L','GF','GA','PTS'],[(i+1,n,*v) for i,(n,v) in enumerate(rows)]))
+        selector.currentIndexChanged.connect(refresh);refresh()
         self.add(label('Double round robin · points, goal difference, goals scored. Legacy imports retain original fixtures.','sub'))
     def transfers(self):
         s=self.s;self.stats([('TRANSFER FUNDS',money(s.budget),'Available cash'),('FREE AGENTS',len(s.market),'Available market'),('RIVAL CLUBS',len(s.rivals),'Negotiable rosters')])
@@ -270,7 +278,7 @@ class Window(QMainWindow):
         self.add(label(f'Season totals: xG {xg:.2f} · xGA {xga:.2f} · W/D/L {v[1]}/{v[2]}/{v[3]}','sub'))
     def data_hub(self):
         s=self.s;m=s.data_manifest
-        self.stats([('DATASET',m.get('rights','fictional').upper(),'Current career'),('CLUBS',len(s.club_strengths),s.league_name),('MATCHWEEKS',len(s.schedule),'Double round robin')])
+        self.stats([('DATASET',m.get('rights','fictional').upper(),'Current career'),('LEAGUES',1+len(s.other_leagues),'Simulated together'),('MATCHWEEKS',len(s.schedule),'Managed league')])
         f,l=panel('Local data integration')
         l.addWidget(label('Import an authorized JSON pack or try the built-in fictional sample. A new career starts only after validation and confirmation. Ratings and financial inputs are simulation values, not verified real-world statistics.','sub'))
         l.addWidget(label('Source: '+m.get('name','FUTAVIX fictional demo'),'section'))
@@ -294,7 +302,12 @@ class Window(QMainWindow):
                 options=load_pack_directory(directory)
                 display=[f"{pack['league']} ({len(pack['clubs'])} clubs)" for _,pack in options]
                 selected,ok=QInputDialog.getItem(self,'Choose league','Start a career in',display,0,False)
-                if ok:choose(options[display.index(selected)][1])
+                if ok:
+                    pack=options[display.index(selected)][1]
+                    clubs=[c['name'] for c in pack['clubs']]
+                    club,accepted=QInputDialog.getItem(self,'Choose club','Manage',clubs,0,False)
+                    if accepted and QMessageBox.question(self,'New career','Start one world with all selected leagues? Save your current career first if needed.',QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:
+                        self.s=start_world_career([p for _,p in options],pack['league'],next(c['id'] for c in pack['clubs'] if c['name']==club));self.show_page(11)
             except (OSError,ValueError,TypeError,KeyError) as e:QMessageBox.warning(self,'Data pack folder rejected',str(e))
         l.addWidget(btn('Import league pack folder',import_folder,True));l.addWidget(btn('Import one data pack',import_pack));l.addWidget(btn('Try fictional sample league',lambda:choose(parse_pack(example_pack()))));self.add(f)
         f,l=panel('Current competition');ids=m.get('clubs',{})
