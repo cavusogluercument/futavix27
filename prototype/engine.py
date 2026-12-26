@@ -1,5 +1,6 @@
 """Deterministic, fictional football career simulation; coefficients are illustrative."""
 from dataclasses import dataclass, field, asdict
+from copy import deepcopy
 import random, math, json
 from pathlib import Path
 from world import eligible,select_lineup,update_fitness,strength,check_offer
@@ -316,7 +317,9 @@ class Career:
             raise ValueError('Renew or recruit enough players before starting the next season')
         self.archives.append({'season':self.season,'standings':self.standings,'results':self.results,
                               'history':self.history,'legacy_schedule':self.legacy_schedule,
-                              'other_leagues':self.other_leagues})
+                              'other_leagues':{league:{**deepcopy(state),'rosters':{club:[asdict(p) for p in roster]
+                                  for club,roster in state.get('rosters',{}).items()}}
+                                  for league,state in self.other_leagues.items()}})
         for state in self.other_leagues.values():
             state['standings']=standings(state['strengths']);state['results']=[]
             for roster in state.get('rosters',{}).values():
