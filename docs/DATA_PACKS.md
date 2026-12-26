@@ -15,6 +15,10 @@ The game can initialize a new career using a normalized JSON data pack. The publ
 
 To try the seven clubs-only leagues now, run `python prototype/catalog_to_demo_packs.py local-data/openfootball/2026-27/catalog.json local-data/openfootball/2026-27/demo-packs`. It produces seven importable `.fxpack.json` files. In Data hub choose **Import league pack folder** and select that folder, then choose a league and club. Together these start one simulated world. Each uses actual club names from the cited CC0 fixture source and **entirely fictional FUTAVIX players, ratings, wages, values and budgets**. The importer generates its own double round-robin fixtures; it does not reproduce the source calendar or historical results. These are playable prototypes, never real-squad 2026/27 databases. Refreshing a source snapshot and regenerating the packs may change the club list; an existing SQLite career retains its imported copy.
 
+## Import the private seven-league ZIP
+
+In **Data hub**, choose **Import seven-league data ZIP**, select the locally saved `Futavix_2026-27_7_Real_Identity_Leagues_Private.zip`, then choose the league and club to manage. The game validates and reads the seven `.fxpack.json` entries without extracting them. It starts one 2026/27 world with seven leagues, 132 clubs and 4,616 dated player identities. Keep the ZIP private; its 11footy and FootballSquads source terms permit non-commercial use with attribution and require separate commercial permissions. All numeric ratings, wages, values and budgets in this pack are model estimates.
+
 ## Import from the UI
 
 1. Launch the desktop app and open Data hub.
