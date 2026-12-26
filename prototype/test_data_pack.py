@@ -26,8 +26,11 @@ class DataPackTests(unittest.TestCase):
         self.assertTrue(career.transfer_offer('Second League::'+seller,len(other['rosters'][seller])-1,target.value,target.wage,3))
         self.assertIn(target,career.players)
         self.assertEqual(other['budgets'][seller],previous+target.value)
+        initial_fitness=other['rosters'][seller][0].fitness
         career.simulate()
         self.assertEqual(len(career.other_leagues['Second League']['results']),2)
+        self.assertEqual(other['rosters'][seller][0].fitness,max(50,initial_fitness-5))
+        self.assertNotEqual(other['budgets'][seller],previous+target.value)
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/'world.sqlite';save_sqlite(career,path)
             loaded=load_career(path)
