@@ -31,6 +31,8 @@ FUTAVIX 27 (FX27) is an independent football management simulation project inspi
 
 Seven optional 2026/27 demo league packs can be generated from separately downloaded OpenFootball CC0 fixture sources using `prototype/openfootball_catalog.py` and `prototype/catalog_to_demo_packs.py` (instructions in [Data pack documentation](docs/DATA_PACKS.md)). Extract the pack archive into a folder and use **Data hub → Import league pack folder** to choose a league and club. Clubs use sourced names; **every player and financial/game rating is fictional**. Each pack starts a separate one-league career. Source fixtures and results are not imported into gameplay.
 
+Private non-commercial 2026/27 packs with real player identities can also be imported through Data hub. The repository includes a converter for locally obtained 11footy snapshots in five leagues; the source records and seven finished identity packs are **not** in this public repository. Missing identity details and all game ratings/finances are estimated. See [source terms and conversion](docs/DATA_PACKS.md).
+
 ## Screenshots
 
 All images below are actual Qt application window captures from a deterministic demo career after one complete season and eight matches of the next, except Data hub, which shows a freshly initialized four-club fictional data pack. They are not mockups or screenshots of another game.

@@ -80,3 +80,15 @@ python prototype/api_football_import.py --fictional-model --settings local-data/
 ```
 
 The converter rejects incomplete squads, duplicate identities, missing ages and unsupported positions. Import the resulting pack in Data hub; keep source exports and resulting real-identity packs private unless redistribution rights are explicitly established.
+
+## Private 2026/27 identity snapshots from 11footy
+
+`prototype/elevenfooty_import.py` converts a locally downloaded 11footy `players.csv.zip` and one league-specific CSV ZIP into a private career pack for England, France, Germany, Italy or Spain. Example:
+
+```bash
+python prototype/elevenfooty_import.py local-data/11footy/players.csv.zip local-data/11footy/england.premier-league.csv.zip england local-data/england-2026-27.fxpack.json
+```
+
+The converter checks the 2026/27 team list, verifies the source license, retains source player IDs and names, and validates the resulting pack. The reference release is [11footy 2026-11-10](https://github.com/fm-devlab/11footy-dataset/releases/tag/11footy-2026-11-10), licensed **CC BY-NC 4.0** with credit to 11footy. Its `current_team_id` is a dated snapshot, not proof of opening-day membership. Missing birth dates produce estimated ages; missing broad positions and every detailed tactical role, game rating and financial value are model estimates. The source files and generated packs belong in ignored `local-data/`, never the public repository.
+
+The separate, private Türkiye and Netherlands packs use FootballSquads.com 2026/27 pages. Its [terms](https://footballsquads.co.uk/tou.htm) permit non-commercial reuse with specified source credit; commercial use requires express permission. Those real-identity packs are distributed to the requester privately, not bundled with the repository. The seven packs each start **one independent league career**. Parallel leagues, promotion/relegation and cross-league transfers are not implemented.
