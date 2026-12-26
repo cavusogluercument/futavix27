@@ -284,6 +284,9 @@ class Career:
         for league,state in self.other_leagues.items():
             rounds=fixtures(state['strengths'])
             if self.week>len(rounds):continue
+            for club,roster in state.get('rosters',{}).items():
+                roster[:]=select_lineup(roster,FORMATIONS['4-3-3'])
+                state['strengths'][club]=strength(roster)
             rng=random.Random(f'{self.season}:{self.week}:{league}')
             for home,away in rounds[self.week-1]:
                 a,b=state['strengths'][home],state['strengths'][away]
@@ -294,6 +297,14 @@ class Career:
                     row[0]+=1;row[1]+=int(x>y);row[2]+=int(x==y);row[3]+=int(x<y)
                     row[4]+=x;row[5]+=y;row[6]+=3 if x>y else int(x==y)
                 state['results'].append(dict(week=self.week,home=home,away=away,home_goals=ga,away_goals=gb))
+                for club,is_home in ((home,True),(away,False)):
+                    roster=state.get('rosters',{}).get(club)
+                    if roster is None:continue  # Older saves contain only strength summaries.
+                    state['budgets'][club]+= (350000 if is_home else 150000)-sum(p.wage for p in roster)
+                    for p in roster:
+                        if p.injury_weeks:p.injury_weeks-=1;p.fitness=min(100,p.fitness+5)
+                        elif p in roster[:11]:p.fitness=max(50,p.fitness-5)
+                        else:p.fitness=min(100,p.fitness+2)
     def record(self,a,b,ga,gb):
         for n,x,y in [(a,ga,gb),(b,gb,ga)]:
             row=self.standings[n];row[0]+=1;row[1]+=int(x>y);row[2]+=int(x==y);row[3]+=int(x<y)
