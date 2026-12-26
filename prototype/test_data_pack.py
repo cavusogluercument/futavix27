@@ -39,6 +39,10 @@ class DataPackTests(unittest.TestCase):
         for _ in range(4):career.simulate()
         career.next_season()
         self.assertFalse(career.other_leagues['Second League']['results'])
+        self.assertEqual(len(career.archives[0]['other_leagues']['Second League']['results']),12)
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'archive.sqlite';save_sqlite(career,path)
+            self.assertEqual(len(load_career(path).archives[0]['other_leagues']['Second League']['results']),12)
     def test_pack_selection_and_season(self):
         pack=parse_pack(self.raw)
         for c in pack['clubs']:
