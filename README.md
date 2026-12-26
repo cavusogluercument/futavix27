@@ -2,7 +2,7 @@
 
 **Engineer Your Victory.** | Engineering-driven football management simulation
 
-FUTAVIX 27 (FX27) is an independent football management simulation project inspired by the depth of classic football management games. This alpha contains an experimental offline desktop career lab and the previously developed, separate C#/.NET simulation core. The bundled teams and players are fictional test data. Authorized local data packs can initialize a custom career. New demo careers begin in the 2027/28 season; imported packs retain their specified starting season.
+FUTAVIX 27 (FX27) is an independent football management simulation project inspired by the depth of classic football management games. This alpha contains an experimental offline desktop career lab and the previously developed, separate C#/.NET simulation core. The bundled teams and players are fictional test data. Authorized local data packs can initialize a custom career. Demo careers begin in the 2026/27 season; imported packs retain their specified starting season.
 
 ![FUTAVIX 27 — Overview](docs/screenshots/overview.png)
 

@@ -19,7 +19,7 @@
 - Four new screens, 16 actual screenshots, SQLite v3 migration and 45 tests.
 
 ## Completed — v0.5.0-alpha
-- Demo career now starts in 2027/28; custom packs and existing saves retain their own season.
+- Demo career starts in 2026/27; custom packs and existing saves retain their own season.
 - Match intelligence on Overview and Tactics uses the same expected-goals rates as match simulation.
 - Read-only tactical report highlights role mismatches, fitness, pressing risk and projected opponent advantage.
 

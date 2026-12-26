@@ -9,7 +9,7 @@ class EngineTests(unittest.TestCase):
         result=s.simulate()
         self.assertEqual(preview['xg_for'],result['xgh'])
         self.assertEqual(preview['xg_against'],result['xga'])
-        self.assertEqual(s.season,2027)
+        self.assertEqual(s.season,2026)
     def test_preview_responds_to_tactics(self):
         s=Career();baseline=s.match_preview()
         s.tempo=90;s.press=90

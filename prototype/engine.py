@@ -92,7 +92,7 @@ class Career:
     history: list=field(default_factory=list)
     ledger: list=field(default_factory=lambda:[('Opening balance',12000000)])
     standings: dict=field(default_factory=standings)
-    season: int=2027
+    season: int=2026
     results: list=field(default_factory=list)
     archives: list=field(default_factory=list)
     legacy_schedule: bool=False
