@@ -104,6 +104,7 @@ class Career:
     rivals: dict=field(default_factory=dict)
     rival_budgets: dict=field(default_factory=dict)
     news: list=field(default_factory=list)
+    other_leagues: dict=field(default_factory=dict)
 
     def __post_init__(self):
         # Only the built-in fictional league gets generated opposition identities.
@@ -266,8 +267,23 @@ class Career:
         injured=update_fitness(self.players,self.press,f"{self.season}:{self.week}:{self.club}:injury")
         if injured:self.log("Medical",f"{injured.name} unavailable for {injured.injury_weeks} weeks")
         self.advance_rivals()
+        self.advance_other_leagues()
         self.week+=1;self.sessions=0
         return result
+    def advance_other_leagues(self):
+        for league,state in self.other_leagues.items():
+            rounds=fixtures(state['strengths'])
+            if self.week>len(rounds):continue
+            rng=random.Random(f'{self.season}:{self.week}:{league}')
+            for home,away in rounds[self.week-1]:
+                a,b=state['strengths'][home],state['strengths'][away]
+                ga=sample(1.4*math.exp((a-b)/45),rng)
+                gb=sample(1.15*math.exp((b-a)/45),rng)
+                for name,x,y in ((home,ga,gb),(away,gb,ga)):
+                    row=state['standings'][name]
+                    row[0]+=1;row[1]+=int(x>y);row[2]+=int(x==y);row[3]+=int(x<y)
+                    row[4]+=x;row[5]+=y;row[6]+=3 if x>y else int(x==y)
+                state['results'].append(dict(week=self.week,home=home,away=away,home_goals=ga,away_goals=gb))
     def record(self,a,b,ga,gb):
         for n,x,y in [(a,ga,gb),(b,gb,ga)]:
             row=self.standings[n];row[0]+=1;row[1]+=int(x>y);row[2]+=int(x==y);row[3]+=int(x<y)
@@ -278,7 +294,10 @@ class Career:
         if not (any(p.position=='GK' for p in retained) and sum(p.position!='GK' for p in retained)>=10):
             raise ValueError('Renew or recruit enough players before starting the next season')
         self.archives.append({'season':self.season,'standings':self.standings,'results':self.results,
-                              'history':self.history,'legacy_schedule':self.legacy_schedule})
+                              'history':self.history,'legacy_schedule':self.legacy_schedule,
+                              'other_leagues':self.other_leagues})
+        for state in self.other_leagues.values():
+            state['standings']=standings(state['strengths']);state['results']=[]
         self.season+=1;self.week=1;self.standings=standings(self.club_strengths);self.results=[];self.history=[]
         self.legacy_schedule=False;self.sessions=0
         expired=[p for p in self.players if p.contract_years<=1]
@@ -342,5 +361,11 @@ class Career:
                 raise ValueError('Invalid player record')
         if len(self.history)!=self.week-1 or any(len(v)!=7 for v in self.standings.values()):
             raise ValueError('Inconsistent matchweek history')
+        for name,state in self.other_leagues.items():
+            strengths=state['strengths'];table=state['standings'];results=state['results']
+            if name==self.league_name or len(strengths)%2 or not 2<=len(strengths)<=40 or set(table)!=set(strengths):raise ValueError('Invalid background league')
+            if any(type(v) is not int or not 1<=v<=100 for v in strengths.values()):raise ValueError('Invalid background strengths')
+            if any(len(row)!=7 or row[0]!=min(self.week-1,len(fixtures(strengths))) for row in table.values()):raise ValueError('Invalid background standings')
+            if len(results)!=min(self.week-1,len(fixtures(strengths)))*len(strengths)//2:raise ValueError('Invalid background results')
     @classmethod
     def load(cls,path):return cls.from_dict(json.loads(Path(path).read_text(encoding='utf-8')))
