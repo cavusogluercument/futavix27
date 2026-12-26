@@ -53,3 +53,30 @@ python prototype/api_football_import.py --settings local-data/model.json --outpu
 Import the resulting pack via Data hub. This converter was tested with synthetic, provider-shaped JSON only; no live API has been called and no real player data has been licensed or imported. Future provider authentication, quota-aware synchronization, roster history, normalized player statistics and rating calibration remain outstanding.
 
 For permitted squad exports with player ages and broad `position` values (`Goalkeeper`, `Defender`, `Midfielder`, `Attacker`), `--fictional-model` removes the need to enter every game rating by hand. The settings file then needs `league`, `season: 2026`, `as_of`, `permission_reference` and `permission_confirmed: true`; run the same command with `--fictional-model`. The converter keeps source IDs, names, ages and broad positions, then assigns narrower tactical roles and generates deterministic **fictional** attack/defense ratings, transfer values, wages and club budgets. It rejects missing ages/positions and duplicate IDs. This is a playable roster identity import, not real player ratings or financial data. Confirm that your provider agreement permits local game use before using it. Do not commit provider exports or credentials.
+
+### Obtaining current squad exports locally
+
+Sign up at [API-Football](https://www.api-football.com/), read its [terms](https://www.api-football.com/terms) for your intended use, and find your API key in your account dashboard. Do not paste the key into chat or source code. Set `API_FOOTBALL_KEY` on your own computer (PowerShell: `$env:API_FOOTBALL_KEY = 'YOUR_KEY'`; bash: `export API_FOOTBALL_KEY='YOUR_KEY'`). Then:
+
+```bash
+python prototype/api_football_export.py find-league "Serie A"
+python prototype/api_football_export.py export LEAGUE_ID local-data/italy-squads --season 2026
+```
+
+Repeat the league lookup/export for the other six leagues, each into a separate empty folder. The lookup shows provider IDs and whether season 2026 is available; free-plan access may differ. Each export fetches `/teams?league=ID&season=2026` and the **current** `/players/squads?team=ID` for each team, retaining only IDs, names, ages, broad positions and team IDs/names. It never overwrites an existing snapshot folder. The API key is read only from the environment, and the local snapshots stay in ignored `local-data/`. The provider's current squads are not guaranteed to represent the 2026/27 opening day or an earlier transfer-window date.
+
+Create a private `local-data/italy-settings.json` such as:
+
+```json
+{"league":"Serie A 2026/27","season":2026,"as_of":"2026-12-26",
+ "permission_reference":"your documented permission for local game use",
+ "permission_confirmed":true}
+```
+
+Set `as_of` to the actual export date and confirm permission only if your agreement allows the intended use. Convert it with:
+
+```bash
+python prototype/api_football_import.py --fictional-model --settings local-data/italy-settings.json --snapshots-dir local-data/italy-squads --output local-data/italy-2026-27.fxpack.json
+```
+
+The converter rejects incomplete squads, duplicate identities, missing ages and unsupported positions. Import the resulting pack in Data hub; keep source exports and resulting real-identity packs private unless redistribution rights are explicitly established.

@@ -72,10 +72,13 @@ def main():
     parser.add_argument('--settings',required=True,help='Local permission reference and game-model JSON')
     parser.add_argument('--output',required=True,help='New local FX pack path (must not exist)')
     parser.add_argument('--fictional-model',action='store_true',help='Generate clearly fictional abilities and finances from authorized roster identities')
-    parser.add_argument('snapshots',nargs='+',help='Authorized squads endpoint JSON files')
+    parser.add_argument('--snapshots-dir',type=Path,help='Folder of squad-*.json snapshots (works on Windows without glob expansion)')
+    parser.add_argument('snapshots',nargs='*',help='Authorized squads endpoint JSON files')
     args=parser.parse_args()
     try:
-        snapshots=[read_json(p) for p in args.snapshots]
+        paths=sorted(args.snapshots_dir.glob('squad-*.json')) if args.snapshots_dir else args.snapshots
+        require(bool(paths),'Supply squad snapshots or --snapshots-dir')
+        snapshots=[read_json(p) for p in paths]
         settings=read_json(args.settings)
         raw=(convert_with_fictional_model(snapshots,settings) if args.fictional_model
              else convert(snapshots,settings))
