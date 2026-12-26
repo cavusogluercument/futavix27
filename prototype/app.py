@@ -256,6 +256,14 @@ class Window(QMainWindow):
             pos=next(i+1 for i,(n,_) in enumerate(rank) if n==self.s.club)
             rows.append((a['season'],rank[0][0],pos,a['standings'][self.s.club][-1]))
         l.addWidget(table(['Season','Champion','Our rank','Points'],rows),1);self.add(f,1)
+        history=[]
+        for archive in self.s.archives:
+            for league,state in archive.get('other_leagues',{}).items():
+                ranking=sorted(state['standings'].items(),key=lambda q:(-q[1][-1],-(q[1][4]-q[1][5]),-q[1][4],q[0]))
+                if ranking:history.append((f"{archive['season']}/{str(archive['season']+1)[-2:]}",league,ranking[0][0],ranking[0][1][-1]))
+        if history:
+            f,l=panel('Other league champions')
+            l.addWidget(table(['Season','League','Champion','Points'],history),1);self.add(f,1)
     def fixtures(self):
         s=self.s;self.add(label(f'{len(s.schedule)} rounds · {len(s.club_strengths)} clubs · every pairing has one home and one away fixture. Legacy saves retain the old schedule.','sub'))
         controls=QWidget();cl=QHBoxLayout(controls);cl.setContentsMargins(0,0,0,0)
