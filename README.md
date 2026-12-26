@@ -33,6 +33,15 @@ Seven optional 2026/27 demo league packs can be generated from separately downlo
 
 Private non-commercial 2026/27 packs with real player identities can also be imported through Data hub. The repository includes a converter for locally obtained 11footy snapshots in five leagues; the source records and seven finished identity packs are **not** in this public repository. Missing identity details and all game ratings/finances are estimated. See [source terms and conversion](docs/DATA_PACKS.md).
 
+## 2026/27 shared-world screenshots
+
+The following captures show a seven-league **fictional** test career in the current Qt application. All club and player identities in these four images are generated demo data; they do not depict the private real-identity packs.
+
+![Shared-world league table](docs/screenshots/world/world-league.png)
+![Shared-world fixtures](docs/screenshots/world/world-fixtures.png)
+![Cross-league transfers](docs/screenshots/world/world-transfers.png)
+![Shared-world season archive](docs/screenshots/world/world-career.png)
+
 ## Screenshots
 
 All images below are actual Qt application window captures from a deterministic demo career after one complete season and eight matches of the next, except Data hub, which shows a freshly initialized four-club fictional data pack. They are not mockups or screenshots of another game.
