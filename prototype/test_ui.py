@@ -8,6 +8,11 @@ from data_pack import example_pack,parse_pack,start_career
 class UITests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):cls.app=QApplication.instance() or QApplication([])
+    def test_capture_shared_world(self):
+        directory=os.environ.get('FUTAVIX_CAPTURE_DIR')
+        if directory:
+            from capture_world import main
+            main(directory)
     def test_imported_league_navigation(self):
         s=start_career(parse_pack(example_pack()), "fx-demo-club-2");w=Window(s);w.show()
         for _ in range(6):w.s.simulate()
