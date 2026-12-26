@@ -5,11 +5,28 @@ from contextlib import closing
 from collections import Counter
 from data_pack import example_pack,parse_pack,start_career,start_world_career,load_pack
 from api_football_import import convert,convert_with_fictional_model
-from engine import Career
+from engine import Career,Player
 from storage import save_sqlite,load_career
 
 class DataPackTests(unittest.TestCase):
     def setUp(self):self.raw=example_pack()
+    def test_background_free_agent_signing(self):
+        first=parse_pack(self.raw)
+        raw=example_pack();raw['league']='Second League'
+        for club in raw['clubs']:
+            club['name']+=' 2';club['id']='second:'+club['id']
+            for player in club['players']:player['id']='second:'+player['id']
+        career=start_world_career([first,parse_pack(raw)],first['league'],first['clubs'][0]['id'])
+        career.market=[Player('Demo Free Agent','ST',24,98,98,100,5000000,1000,'free:1')]
+        for club in career.rival_budgets:career.rival_budgets[club]=0
+        for _ in range(4):career.simulate()
+        state=career.other_leagues['Second League']
+        self.assertFalse(career.market)
+        self.assertEqual(sum(p.source_id=='free:1' for roster in state['rosters'].values() for p in roster),1)
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'signed.sqlite';save_sqlite(career,path)
+            loaded=load_career(path)
+            self.assertEqual(json.loads(json.dumps(asdict(career))),json.loads(json.dumps(asdict(loaded))))
     def test_shared_world_save_and_season(self):
         first=parse_pack(self.raw)
         second_raw=example_pack();second_raw['league']='Second League'
