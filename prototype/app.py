@@ -1,12 +1,12 @@
 """FUTAVIX 27 desktop lab. Run app.py; screenshots via --capture directory."""
-import sys, sqlite3
+import sys, sqlite3, zipfile
 from pathlib import Path
 from PyQt5.QtWidgets import (QApplication,QMainWindow,QWidget,QLabel,QPushButton,QVBoxLayout,QHBoxLayout,QGridLayout,QTableWidget,QTableWidgetItem,QHeaderView,QComboBox,QSlider,QFrame,QFileDialog,QMessageBox,QInputDialog,QLineEdit,QSpinBox,QAbstractItemView,QSizePolicy)
 from PyQt5.QtCore import Qt,QTimer
 from PyQt5.QtGui import QPainter,QColor,QPen,QFont
 from engine import Career,FORMATIONS,fixtures as make_fixtures
 from storage import save_sqlite,load_career
-from data_pack import load_pack,load_pack_directory,start_career,start_world_career,parse_pack,example_pack
+from data_pack import load_pack,load_pack_directory,load_pack_archive,start_career,start_world_career,parse_pack,example_pack
 NAV=['Overview','Squad','Tactics','Match centre','League','Transfers','Training','Finance','Career','Fixtures','Analytics','Data hub','Contracts','Medical','Rival clubs','Inbox']
 FILES=['overview','squad','tactics','match-centre','league','transfers','training','finance','career','fixtures','analytics','data-hub','contracts','medical','rival-clubs','inbox']
 STYLE='''QWidget{background:#101923;color:#e8eff5;font-family:DejaVu Sans;font-size:13px}
@@ -312,21 +312,27 @@ class Window(QMainWindow):
             if path:
                 try:choose(load_pack(path))
                 except (OSError,ValueError,TypeError,KeyError) as e:QMessageBox.warning(self,'Data pack rejected',str(e))
+        def choose_world(options):
+            display=[f"{pack['league']} ({len(pack['clubs'])} clubs)" for _,pack in options]
+            selected,ok=QInputDialog.getItem(self,'Choose league','Start a career in',display,0,False)
+            if ok:
+                pack=options[display.index(selected)][1]
+                clubs=[c['name'] for c in pack['clubs']]
+                club,accepted=QInputDialog.getItem(self,'Choose club','Manage',clubs,0,False)
+                if accepted and QMessageBox.question(self,'New career','Start one world with all selected leagues? Save your current career first if needed.',QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:
+                    self.s=start_world_career([p for _,p in options],pack['league'],next(c['id'] for c in pack['clubs'] if c['name']==club));self.show_page(11)
         def import_folder():
             directory=QFileDialog.getExistingDirectory(self,'Choose league pack folder')
             if not directory:return
             try:
-                options=load_pack_directory(directory)
-                display=[f"{pack['league']} ({len(pack['clubs'])} clubs)" for _,pack in options]
-                selected,ok=QInputDialog.getItem(self,'Choose league','Start a career in',display,0,False)
-                if ok:
-                    pack=options[display.index(selected)][1]
-                    clubs=[c['name'] for c in pack['clubs']]
-                    club,accepted=QInputDialog.getItem(self,'Choose club','Manage',clubs,0,False)
-                    if accepted and QMessageBox.question(self,'New career','Start one world with all selected leagues? Save your current career first if needed.',QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:
-                        self.s=start_world_career([p for _,p in options],pack['league'],next(c['id'] for c in pack['clubs'] if c['name']==club));self.show_page(11)
+                choose_world(load_pack_directory(directory))
             except (OSError,ValueError,TypeError,KeyError) as e:QMessageBox.warning(self,'Data pack folder rejected',str(e))
-        l.addWidget(btn('Import league pack folder',import_folder,True));l.addWidget(btn('Import one data pack',import_pack));l.addWidget(btn('Try fictional sample league',lambda:choose(parse_pack(example_pack()))));self.add(f)
+        def import_archive():
+            path,_=QFileDialog.getOpenFileName(self,'Choose league data ZIP','','ZIP archive (*.zip)')
+            if not path:return
+            try:choose_world(load_pack_archive(path))
+            except (OSError,ValueError,TypeError,KeyError,zipfile.BadZipFile) as e:QMessageBox.warning(self,'Data archive rejected',str(e))
+        l.addWidget(btn('Import seven-league data ZIP',import_archive,True));l.addWidget(btn('Import league pack folder',import_folder));l.addWidget(btn('Import one data pack',import_pack));l.addWidget(btn('Try fictional sample league',lambda:choose(parse_pack(example_pack()))));self.add(f)
         f,l=panel('Current competition');ids=m.get('clubs',{})
         l.addWidget(table(['Club','Source ID','Model strength'],[(n,ids.get(n,'Built-in'),v) for n,v in s.club_strengths.items()]),1);self.add(f,1)
     def contracts(self):

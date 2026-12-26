@@ -1,15 +1,26 @@
-import json, sqlite3, tempfile, unittest
+import json, sqlite3, tempfile, unittest, zipfile
 from pathlib import Path
 from dataclasses import asdict
 from contextlib import closing
 from collections import Counter
-from data_pack import example_pack,parse_pack,start_career,start_world_career,load_pack
+from data_pack import example_pack,parse_pack,start_career,start_world_career,load_pack,load_pack_archive
 from api_football_import import convert,convert_with_fictional_model
 from engine import Career,Player
 from storage import save_sqlite,load_career
 
 class DataPackTests(unittest.TestCase):
     def setUp(self):self.raw=example_pack()
+    def test_zip_archive_import(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'leagues.zip'
+            with zipfile.ZipFile(path,'w') as archive:
+                archive.writestr('fictional.fxpack.json',json.dumps(self.raw))
+            packs=load_pack_archive(path)
+            self.assertEqual(len(packs),1)
+            self.assertEqual(start_world_career([packs[0][1]],self.raw['league'],self.raw['clubs'][0]['id']).season,2026)
+            with zipfile.ZipFile(path,'w') as archive:
+                archive.writestr('invalid.fxpack.json','{}')
+            with self.assertRaises(ValueError):load_pack_archive(path)
     def test_background_free_agent_signing(self):
         first=parse_pack(self.raw)
         raw=example_pack();raw['league']='Second League'
