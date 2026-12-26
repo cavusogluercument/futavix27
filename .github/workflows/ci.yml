@@ -23,4 +23,4 @@ jobs:
       - name: Qt UI smoke tests
         run: |
           export QT_QPA_PLATFORM_PLUGIN_PATH="$(python -c 'from pathlib import Path; import PyQt5; print(Path(PyQt5.__file__).parent / "Qt5/plugins/platforms")')"
-          xvfb-run -a env QT_QPA_PLATFORM=xcb python -m unittest discover -s prototype -p 'test_ui.py' -v
+          xvfb-run -a env QT_DEBUG_PLUGINS=1 QT_QPA_PLATFORM=xcb python -m unittest discover -s prototype -p 'test_ui.py' -v
