@@ -25,3 +25,11 @@ jobs:
           export QT_QPA_PLATFORM_PLUGIN_PATH="$(python -c 'from pathlib import Path; import PyQt5; print(Path(PyQt5.__file__).parent / "Qt5/plugins/platforms")')"
           ldd "$QT_QPA_PLATFORM_PLUGIN_PATH/libqxcb.so" | grep 'not found' || true
           xvfb-run -a env QT_QPA_PLATFORM=xcb python -m unittest discover -s prototype -p 'test_ui.py' -v
+      - name: Capture shared-world screenshots
+        run: |
+          export QT_QPA_PLATFORM_PLUGIN_PATH="$(python -c 'from pathlib import Path; import PyQt5; print(Path(PyQt5.__file__).parent / "Qt5/plugins/platforms")')"
+          xvfb-run -a env QT_QPA_PLATFORM=xcb python prototype/capture_world.py world-screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: world-screenshots
+          path: world-screenshots/*.png
