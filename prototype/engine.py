@@ -306,6 +306,20 @@ class Career:
                         if p.injury_weeks:p.injury_weeks-=1;p.fitness=min(100,p.fitness+5)
                         elif p in roster[:11]:p.fitness=max(50,p.fitness-5)
                         else:p.fitness=min(100,p.fitness+2)
+        # One background club may sign a free agent every fourth matchweek.
+        if self.week%4==0 and self.market:
+            for league,state in sorted(self.other_leagues.items()):
+                for club,roster in sorted(state.get('rosters',{}).items()):
+                    if len(roster)>=22:continue
+                    budget=state['budgets'][club]
+                    candidates=[p for p in self.market if p.value+4*p.wage<=budget
+                                and p.rating>min(q.rating for q in roster)]
+                    if candidates:
+                        player=max(candidates,key=lambda p:(p.rating,-p.value,p.source_id))
+                        self.market.remove(player);roster.append(player)
+                        state['budgets'][club]-=player.value
+                        self.log('Transfer',f'{club} ({league}) signed {player.name} from the free-agent pool')
+                        return
     def record(self,a,b,ga,gb):
         for n,x,y in [(a,ga,gb),(b,gb,ga)]:
             row=self.standings[n];row[0]+=1;row[1]+=int(x>y);row[2]+=int(x==y);row[3]+=int(x<y)
