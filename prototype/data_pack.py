@@ -97,6 +97,23 @@ def start_career(pack,club_id):
                   rival_budgets={c['name']:c['budget'] for c in pack['clubs'] if c['id']!=club_id})
     career.validate();return career
 
+def start_world_career(packs,league_name,club_id):
+    """Run all supplied competitions on one calendar, managing one club."""
+    require(bool(packs) and len(packs)<=50,'Select 1–50 league packs')
+    names=[pack['league'] for pack in packs]
+    require(len(names)==len(set(names)),'Duplicate league name')
+    seasons={pack['season'] for pack in packs}
+    require(len(seasons)==1,'All leagues must have the same starting season')
+    ids=[p.source_id for pack in packs for club in pack['clubs'] for p in club['players']]
+    require(len(ids)==len(set(ids)),'Duplicate player identity across leagues')
+    selected=next((pack for pack in packs if pack['league']==league_name),None)
+    require(selected is not None,'Unknown league')
+    career=start_career(selected,club_id)
+    career.other_leagues={pack['league']:dict(strengths={c['name']:c['strength'] for c in pack['clubs']},
+                              standings=standings({c['name']:c['strength'] for c in pack['clubs']}),results=[])
+                          for pack in packs if pack is not selected}
+    career.validate();return career
+
 def example_pack():
     """A compact public example with fictional identities and simulated finances."""
     clubs=[]
