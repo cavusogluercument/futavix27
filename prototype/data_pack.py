@@ -1,5 +1,6 @@
 """Local, offline data packs. No API credentials, network calls or third-party assets."""
 import json
+import zipfile
 from datetime import date
 from pathlib import Path
 from dataclasses import asdict
@@ -82,6 +83,23 @@ def load_pack_directory(directory):
         require(pack['league'] not in names,'Duplicate league name: '+pack['league'])
         names.add(pack['league'])
         packs.append((path,pack))
+    return packs
+
+def load_pack_archive(path):
+    """Validate a local ZIP of league packs without extracting files to disk."""
+    with zipfile.ZipFile(path) as archive:
+        names=sorted(n for n in archive.namelist() if n.endswith('.fxpack.json'))
+        require(1<=len(names)<=50,'Archive must contain 1–50 league packs')
+        require(len(names)==len(set(names)),'Duplicate archive member')
+        packs=[];leagues=set()
+        for name in names:
+            info=archive.getinfo(name)
+            require(info.file_size<=MAX_SIZE,'Data pack exceeds 8 MiB limit')
+            with archive.open(info) as member:data=member.read(MAX_SIZE+1)
+            require(len(data)<=MAX_SIZE,'Data pack exceeds 8 MiB limit')
+            pack=parse_pack(json.loads(data))
+            require(pack['league'] not in leagues,'Duplicate league name: '+pack['league'])
+            leagues.add(pack['league']);packs.append((name,pack))
     return packs
 
 def start_career(pack,club_id):
