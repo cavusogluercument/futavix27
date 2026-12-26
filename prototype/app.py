@@ -171,14 +171,13 @@ class Window(QMainWindow):
         f,l=panel('Goal timeline');l.addWidget(table(['Minute','Team','Event'],[(f"{m}′",n,k) for m,n,k in r['events']] or [('—','—','No goals')]),1);self.add(f,1)
     def league(self):
         selector=QComboBox();selector.addItems([self.s.league_name,*self.s.other_leagues]);self.add(selector)
-        holder=QVBoxLayout();self.content.addLayout(holder,1)
+        listing=table(['#','Club','P','W','D','L','GF','GA','PTS'],[]);self.add(listing,1)
         def refresh():
-            while holder.count():
-                item=holder.takeAt(0)
-                if item.widget():item.widget().deleteLater()
             name=selector.currentText()
             rows=self.s.ranking if name==self.s.league_name else sorted(self.s.other_leagues[name]['standings'].items(),key=lambda q:(-q[1][-1],-(q[1][4]-q[1][5]),-q[1][4],q[0]))
-            holder.addWidget(table(['#','Club','P','W','D','L','GF','GA','PTS'],[(i+1,n,*v) for i,(n,v) in enumerate(rows)]))
+            listing.setRowCount(len(rows))
+            for i,(club,values) in enumerate(rows):
+                for j,value in enumerate((i+1,club,*values)):listing.setItem(i,j,QTableWidgetItem(str(value)))
         selector.currentIndexChanged.connect(refresh);refresh()
         self.add(label('Double round robin · points, goal difference, goals scored. Legacy imports retain original fixtures.','sub'))
     def transfers(self):
