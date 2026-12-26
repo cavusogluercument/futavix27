@@ -7,7 +7,7 @@ from data_pack import example_pack, parse_pack, start_world_career
 
 
 def main(directory):
-    app=QApplication([]);app.setStyle('Fusion');app.setStyleSheet(STYLE)
+    app=QApplication.instance() or QApplication([]);app.setStyle('Fusion');app.setStyleSheet(STYLE)
     packs=[]
     for index in range(7):
         raw=example_pack()
