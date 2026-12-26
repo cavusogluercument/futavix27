@@ -9,6 +9,12 @@ The game can initialize a new career using a normalized JSON data pack. The publ
 - [StatsBomb open data](https://github.com/hudl/open-data): research and analysis; review permitted uses before incorporating data in a game.
 - [FIFPRO commercial](https://www.fifpro.org/en/who-we-are/commercial): player licensing inquiries. Club, league, and other intellectual property may require separate authorization.
 
+## Seven-league 2026/27 source catalog
+
+`prototype/openfootball_catalog.py` normalizes OpenFootball CC0 fixture snapshots for England, Germany, France, Italy, Spain, Netherlands and Türkiye into a source-traced JSON catalog. The raw files belong in `local-data/openfootball/2026-27/<country>/` using the filenames in `SOURCES`; this directory is ignored by Git. Run `python prototype/openfootball_catalog.py local-data/openfootball/2026-27 local-data/openfootball/2026-27/catalog.json` after downloading the seven source files. The catalog contains actual published club names and fixture pairings, but the upstream results can lag behind the calendar. It does not contain player rosters, simulation ratings, wages or budgets, and cannot be imported as a career pack. The current engine runs one league per career; a playable seven-league universe requires additional engine work and a separately verified roster source.
+
+To try the seven clubs-only leagues now, run `python prototype/catalog_to_demo_packs.py local-data/openfootball/2026-27/catalog.json local-data/openfootball/2026-27/demo-packs`. It produces seven independent, importable `.fxpack.json` files. In Data hub choose **Import league pack folder** and select that folder, then choose a league and club. Each uses actual club names from the cited CC0 fixture source and **entirely fictional FUTAVIX players, ratings, wages, values and budgets**. The importer generates its own double round-robin fixtures; it does not reproduce the source calendar or historical results. These are playable prototypes, never real-squad 2026/27 databases. Refreshing a source snapshot and regenerating the packs may change the club list; an existing SQLite career retains its imported copy.
+
 ## Import from the UI
 
 1. Launch the desktop app and open Data hub.
@@ -45,3 +51,44 @@ python prototype/api_football_import.py --settings local-data/model.json --outpu
 ```
 
 Import the resulting pack via Data hub. This converter was tested with synthetic, provider-shaped JSON only; no live API has been called and no real player data has been licensed or imported. Future provider authentication, quota-aware synchronization, roster history, normalized player statistics and rating calibration remain outstanding.
+
+For permitted squad exports with player ages and broad `position` values (`Goalkeeper`, `Defender`, `Midfielder`, `Attacker`), `--fictional-model` removes the need to enter every game rating by hand. The settings file then needs `league`, `season: 2026`, `as_of`, `permission_reference` and `permission_confirmed: true`; run the same command with `--fictional-model`. The converter keeps source IDs, names, ages and broad positions, then assigns narrower tactical roles and generates deterministic **fictional** attack/defense ratings, transfer values, wages and club budgets. It rejects missing ages/positions and duplicate IDs. This is a playable roster identity import, not real player ratings or financial data. Confirm that your provider agreement permits local game use before using it. Do not commit provider exports or credentials.
+
+### Obtaining current squad exports locally
+
+Sign up at [API-Football](https://www.api-football.com/), read its [terms](https://www.api-football.com/terms) for your intended use, and find your API key in your account dashboard. Do not paste the key into chat or source code. Set `API_FOOTBALL_KEY` on your own computer (PowerShell: `$env:API_FOOTBALL_KEY = 'YOUR_KEY'`; bash: `export API_FOOTBALL_KEY='YOUR_KEY'`). Then:
+
+```bash
+python prototype/api_football_export.py find-league "Serie A"
+python prototype/api_football_export.py export LEAGUE_ID local-data/italy-squads --season 2026
+```
+
+Repeat the league lookup/export for the other six leagues, each into a separate empty folder. The lookup shows provider IDs and whether season 2026 is available; free-plan access may differ. Each export fetches `/teams?league=ID&season=2026` and the **current** `/players/squads?team=ID` for each team, retaining only IDs, names, ages, broad positions and team IDs/names. It never overwrites an existing snapshot folder. The API key is read only from the environment, and the local snapshots stay in ignored `local-data/`. The provider's current squads are not guaranteed to represent the 2026/27 opening day or an earlier transfer-window date.
+
+Create a private `local-data/italy-settings.json` such as:
+
+```json
+{"league":"Serie A 2026/27","season":2026,"as_of":"2026-12-26",
+ "permission_reference":"your documented permission for local game use",
+ "permission_confirmed":true}
+```
+
+Set `as_of` to the actual export date and confirm permission only if your agreement allows the intended use. Convert it with:
+
+```bash
+python prototype/api_football_import.py --fictional-model --settings local-data/italy-settings.json --snapshots-dir local-data/italy-squads --output local-data/italy-2026-27.fxpack.json
+```
+
+The converter rejects incomplete squads, duplicate identities, missing ages and unsupported positions. Import the resulting pack in Data hub; keep source exports and resulting real-identity packs private unless redistribution rights are explicitly established.
+
+## Private 2026/27 identity snapshots from 11footy
+
+`prototype/elevenfooty_import.py` converts a locally downloaded 11footy `players.csv.zip` and one league-specific CSV ZIP into a private career pack for England, France, Germany, Italy or Spain. Example:
+
+```bash
+python prototype/elevenfooty_import.py local-data/11footy/players.csv.zip local-data/11footy/england.premier-league.csv.zip england local-data/england-2026-27.fxpack.json
+```
+
+The converter checks the 2026/27 team list, verifies the source license, retains source player IDs and names, and validates the resulting pack. The reference release is [11footy 2026-11-10](https://github.com/fm-devlab/11footy-dataset/releases/tag/11footy-2026-11-10), licensed **CC BY-NC 4.0** with credit to 11footy. Its `current_team_id` is a dated snapshot, not proof of opening-day membership. Missing birth dates produce estimated ages; missing broad positions and every detailed tactical role, game rating and financial value are model estimates. The source files and generated packs belong in ignored `local-data/`, never the public repository.
+
+The separate, private Türkiye and Netherlands packs use FootballSquads.com 2026/27 pages. Its [terms](https://footballsquads.co.uk/tou.htm) permit non-commercial reuse with specified source credit; commercial use requires express permission. Those real-identity packs are distributed to the requester privately, not bundled with the repository. The seven packs each start **one independent league career**. Parallel leagues, promotion/relegation and cross-league transfers are not implemented.

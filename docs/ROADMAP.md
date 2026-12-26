@@ -18,6 +18,13 @@
 - Transfer offers, sales, renewals, contract expiry and simulated injuries.
 - Four new screens, 16 actual screenshots, SQLite v3 migration and 45 tests.
 
+## Completed — v0.5.0-alpha
+- Demo career starts in 2026/27; custom packs and existing saves retain their own season.
+- Match intelligence on Overview and Tactics uses the same expected-goals rates as match simulation.
+- Read-only tactical report highlights role mismatches, fitness, pressing risk and projected opponent advantage.
+- Source-traced seven-league 2026/27 OpenFootball catalog converter and separately importable clubs-only demo career pack generator. Rosters and finances in these demos are fictional.
+- Data hub can discover multiple packs in a folder and choose a league; authorized squad exports can use an explicitly fictional game-model fallback without manually entering ratings.
+
 ## Next milestones
 1. Verify .NET core build and xUnit tests; unify desktop and C# simulation interfaces.
 2. Obtain explicit data/game rights; implement authenticated provider synchronization, a full normalized master database and independent rating model.

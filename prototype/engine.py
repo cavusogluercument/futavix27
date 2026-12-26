@@ -34,12 +34,16 @@ def sample(lam,rng):
         p*=rng.random();k+=1
     return k-1
 
+def expected_goals(attack, defense, opponent, press, tempo, home=True):
+    """The same pre-match scoring rates used by the match simulator."""
+    return ((1.4 if home else 1.15)*math.exp((attack-opponent)/45+(tempo-50)/190),
+            (1.15 if home else 1.4)*math.exp((opponent-defense)/45-(press-50)/220))
+
 def match(attack, defense, opponent, press, tempo, seed, home=True, club=USER_CLUB, opponent_name="Opponent"):
     """Return managed club/opponent score (home/away keys preserved for callers).
     The home argument affects the possession-independent home advantage."""
     rng=random.Random(seed)
-    h=(1.4 if home else 1.15)*math.exp((attack-opponent)/45+(tempo-50)/190)
-    a=(1.15 if home else 1.4)*math.exp((opponent-defense)/45-(press-50)/220)
+    h,a=expected_goals(attack,defense,opponent,press,tempo,home)
     hg,ag=sample(h,rng),sample(a,rng)
     events=[(rng.randint(1,90),club,'Goal') for _ in range(hg)]
     events += [(rng.randint(1,90),opponent_name,'Goal') for _ in range(ag)]
@@ -198,6 +202,29 @@ class Career:
     def home(self):return bool(self.next_pair and self.next_pair[0]==self.club)
     @property
     def ranking(self):return sorted(self.standings.items(),key=lambda q:(-q[1][-1],-(q[1][4]-q[1][5]),-q[1][4],q[0]))
+    def match_preview(self):
+        """Read-only tactical report; calling it never advances the career or changes a lineup."""
+        if self.finished:return None
+        eleven=select_lineup(self.players,FORMATIONS[self.formation],keep=True)[:11]
+        fitness=sum(p.fitness for p in eleven)/11
+        misplaced=sum(p.position!=role for p,role in zip(eleven,FORMATIONS[self.formation]))
+        penalty=misplaced*0.7
+        attack=sum(p.attack for p in eleven)/11*(0.75+fitness/400)-penalty
+        defense=sum(p.defense for p in eleven)/11*(0.75+fitness/400)-penalty
+        attack+={'4-3-3':3,'4-4-2':0,'4-2-3-1':1}[self.formation]
+        defense+={'4-3-3':-1,'4-4-2':2,'4-2-3-1':3}[self.formation]
+        opponent_strength=(strength(select_lineup(self.rivals[self.opponent],FORMATIONS['4-3-3']))
+                           if self.opponent in self.rivals else self.club_strengths[self.opponent])
+        xg_for,xg_against=expected_goals(attack,defense,opponent_strength,self.press,self.tempo,self.home)
+        notes=[]
+        if misplaced:notes.append(f'{misplaced} starter(s) are outside their natural role; review the lineup.')
+        if fitness<80:notes.append('Starting XI fitness is below 80%; recovery training may help.')
+        if self.press>=80:notes.append('High pressing increases fatigue and injury risk after the match.')
+        if xg_against>xg_for:notes.append('Opponent has the stronger expected scoring rate; consider a defensive shape.')
+        if not notes:notes.append('Lineup is fit and balanced. Adjust tempo and pressing to suit your plan.')
+        return dict(opponent=self.opponent,venue='Home' if self.home else 'Away',
+                    xg_for=round(xg_for,2),xg_against=round(xg_against,2),
+                    fitness=round(fitness),misplaced=misplaced,notes=notes)
     def swap(self, a, b):
         if not (0<=a<len(self.players) and 0<=b<len(self.players)):raise ValueError('Invalid player selection')
         if (a<11 and self.players[b].injury_weeks) or (b<11 and self.players[a].injury_weeks):raise ValueError('Injured players cannot start')

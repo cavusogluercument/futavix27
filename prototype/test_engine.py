@@ -1,7 +1,22 @@
 import tempfile, unittest
+from dataclasses import asdict
 from pathlib import Path
 from engine import Career, match
 class EngineTests(unittest.TestCase):
+    def test_preview_matches_simulation_without_changing_career(self):
+        s=Career();before=asdict(s);preview=s.match_preview()
+        self.assertEqual(asdict(s),before)
+        result=s.simulate()
+        self.assertEqual(preview['xg_for'],result['xgh'])
+        self.assertEqual(preview['xg_against'],result['xga'])
+        self.assertEqual(s.season,2026)
+    def test_preview_responds_to_tactics(self):
+        s=Career();baseline=s.match_preview()
+        s.tempo=90;s.press=90
+        aggressive=s.match_preview()
+        self.assertGreater(aggressive['xg_for'],baseline['xg_for'])
+        self.assertLess(aggressive['xg_against'],baseline['xg_against'])
+        self.assertTrue(any('injury risk' in note for note in aggressive['notes']))
     def test_seed(self):
         self.assertEqual(match(80,75,74,70,65,42),match(80,75,74,70,65,42))
     def test_strength(self):

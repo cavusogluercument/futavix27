@@ -1,8 +1,8 @@
-# FUTAVIX 27 — v0.4.0-alpha
+# FUTAVIX 27 — v0.5.0-alpha
 
 **Engineer Your Victory.** | Engineering-driven football management simulation
 
-FUTAVIX 27 (FX27) is an independent football management simulation project. This alpha contains an experimental offline desktop career lab and the previously developed, separate C#/.NET simulation core. The bundled teams and players are fictional test data. Authorized local data packs can now initialize a custom career.
+FUTAVIX 27 (FX27) is an independent football management simulation project inspired by the depth of classic football management games. This alpha contains an experimental offline desktop career lab and the previously developed, separate C#/.NET simulation core. The bundled teams and players are fictional test data. Authorized local data packs can initialize a custom career. Demo careers begin in the 2026/27 season; imported packs retain their specified starting season.
 
 ![FUTAVIX 27 — Overview](docs/screenshots/overview.png)
 
@@ -22,10 +22,16 @@ FUTAVIX 27 (FX27) is an independent football management simulation project. This
 | Fixtures | Complete double round-robin schedule with results and filters |
 | Analytics | Win rate, goal difference and xG/xGA chart |
 | Data hub | Local data-pack import, source metadata, club selection and configurable 2–40 club leagues |
+| League folder selection | Validate and choose a league from a folder of separate career packs |
 | Contracts | Renewal offers, remaining seasons, expiry and sales |
 | Medical | Injury timers, availability, recovery sessions and fit-lineup repair |
 | Rival clubs | Persistent opponent rosters, budget, AI selection and recruitment |
 | Inbox | Persistent transfer, contract and injury activity |
+| Match intelligence | Read-only pre-match xG projection and tactical notes, updated from lineup, formation, pressing and tempo |
+
+Seven optional 2026/27 demo league packs can be generated from separately downloaded OpenFootball CC0 fixture sources using `prototype/openfootball_catalog.py` and `prototype/catalog_to_demo_packs.py` (instructions in [Data pack documentation](docs/DATA_PACKS.md)). Extract the pack archive into a folder and use **Data hub → Import league pack folder** to choose a league and club. Clubs use sourced names; **every player and financial/game rating is fictional**. Each pack starts a separate one-league career. Source fixtures and results are not imported into gameplay.
+
+Private non-commercial 2026/27 packs with real player identities can also be imported through Data hub. The repository includes a converter for locally obtained 11footy snapshots in five leagues; the source records and seven finished identity packs are **not** in this public repository. Missing identity details and all game ratings/finances are estimated. See [source terms and conversion](docs/DATA_PACKS.md).
 
 ## Screenshots
 
@@ -112,7 +118,7 @@ python -m unittest discover -s prototype -v
 python prototype/app.py --capture docs/screenshots
 ```
 
-Set `QT_QPA_PLATFORM=offscreen` for headless Qt execution. Tested in Linux offscreen mode: **45 Python tests passed**, covering engine, persistence, data-pack validation, synthetic API export conversion, club economy, transfers, contracts, injuries and three UI smoke tests across sixteen screens. Windows execution is not yet verified. Screenshots use the application itself via QWidget.grab.
+Set `QT_QPA_PLATFORM=offscreen` for headless Qt execution. The Python suite covers engine, persistence, data-pack validation, synthetic API export conversion, club economy, transfers, contracts, injuries, tactical projections and UI smoke tests across sixteen screens. Windows execution is not yet verified. Screenshots use the application itself via QWidget.grab.
 
 ## C# simulation core (existing Stage 2)
 

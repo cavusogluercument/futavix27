@@ -12,13 +12,16 @@ jobs:
       - run: dotnet test tests/Futavix.Tests/Futavix.Tests.csproj
   prototype:
     runs-on: ubuntu-latest
-    env:
-      QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0
+      - run: sudo apt-get update && sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0 libxcb-xinerama0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-xkb1 libxcb-cursor0 libxcb-shape0 xvfb
       - run: python -m pip install -r prototype/requirements.txt
-      - run: python -m unittest discover -s prototype -v
+      - run: PYTHONPATH=prototype python -m unittest test_engine test_world test_data_pack test_career_v02 test_catalog_to_demo_packs test_api_football_export test_elevenfooty_import -v
+      - name: Qt UI smoke tests
+        run: |
+          export QT_QPA_PLATFORM_PLUGIN_PATH="$(python -c 'from pathlib import Path; import PyQt5; print(Path(PyQt5.__file__).parent / "Qt5/plugins/platforms")')"
+          ldd "$QT_QPA_PLATFORM_PLUGIN_PATH/libqxcb.so" | grep 'not found' || true
+          xvfb-run -a env QT_QPA_PLATFORM=xcb python -m unittest discover -s prototype -p 'test_ui.py' -v
