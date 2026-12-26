@@ -110,7 +110,9 @@ def start_world_career(packs,league_name,club_id):
     require(selected is not None,'Unknown league')
     career=start_career(selected,club_id)
     career.other_leagues={pack['league']:dict(strengths={c['name']:c['strength'] for c in pack['clubs']},
-                              standings=standings({c['name']:c['strength'] for c in pack['clubs']}),results=[])
+                              standings=standings({c['name']:c['strength'] for c in pack['clubs']}),results=[],
+                              rosters={c['name']:[Player(**asdict(p)) for p in c['players']] for c in pack['clubs']},
+                              budgets={c['name']:c['budget'] for c in pack['clubs']})
                           for pack in packs if pack is not selected}
     career.validate();return career
 

@@ -184,6 +184,8 @@ class Window(QMainWindow):
         s=self.s;self.stats([('TRANSFER FUNDS',money(s.budget),'Available cash'),('FREE AGENTS',len(s.market),'Available market'),('RIVAL CLUBS',len(s.rivals),'Negotiable rosters')])
         selector=QComboBox();selector.addItem('Free-agent pool',None)
         for name in s.rivals:selector.addItem(name,name)
+        for league,state in s.other_leagues.items():
+            for club in state.get('rosters',{}):selector.addItem(f'{club} · {league}',f'{league}::{club}')
         self.add(selector)
         t=table(['Player','Position','Age','Rating','Asking fee','Weekly wage','Contract'],[]);self.add(t,1)
         f,l=panel('Transfer offer · EUR');controls=QWidget();cl=QHBoxLayout(controls);cl.setContentsMargins(0,0,0,0)
@@ -192,7 +194,13 @@ class Window(QMainWindow):
             column=QVBoxLayout();column.addWidget(label(title,'sub'));column.addWidget(input_);cl.addLayout(column,1)
         l.addWidget(controls)
         status=label('Select a target; the asking fee and wage are prefilled. Four weeks of wages must remain affordable.','sub');l.addWidget(status)
-        def pool():return s.market if selector.currentIndex()==0 else s.rivals[selector.currentData()]
+        def pool():
+            seller=selector.currentData()
+            if seller is None:return s.market
+            if '::' in seller:
+                league,club=seller.split('::',1)
+                return s.external_roster(league,club)
+            return s.rivals[seller]
         def select():
             i=t.currentRow()
             if 0<=i<len(pool()):

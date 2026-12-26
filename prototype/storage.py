@@ -29,7 +29,9 @@ def save_sqlite(career,path):
                 db.executescript(SCHEMA)
                 db.execute(f'PRAGMA user_version={SCHEMA_VERSION}')
                 for k in ('week','budget','formation','press','tempo','season','legacy_schedule','sessions','club','league_name','club_strengths','data_manifest','rival_budgets','news','other_leagues'):
-                    db.execute('INSERT INTO meta VALUES (?,?)',(k,json.dumps(getattr(career,k))))
+                    value=getattr(career,k)
+                    if k=='other_leagues':value={name:{**state,'rosters':{club:[asdict(p) for p in roster] for club,roster in state.get('rosters',{}).items()}} for name,state in value.items()}
+                    db.execute('INSERT INTO meta VALUES (?,?)',(k,json.dumps(value)))
                 for pool,items in [('squad',career.players),('market',career.market)]:
                     db.executemany('INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',[
                         (pool,i,p.name,p.position,p.age,p.attack,p.defense,p.fitness,p.value,p.wage,p.source_id,p.contract_years,p.injury_weeks) for i,p in enumerate(items)])

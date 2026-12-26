@@ -18,6 +18,14 @@ class DataPackTests(unittest.TestCase):
             for player in club['players']:player['id']='second-'+player['id']
         second=parse_pack(second_raw)
         career=start_world_career([first,second],first['league'],first['clubs'][0]['id'])
+        other=career.other_leagues['Second League']
+        seller=next(iter(other['rosters']))
+        target=other['rosters'][seller][-1]
+        previous=other['budgets'][seller]
+        career.budget=target.value+4*target.wage+1000000
+        self.assertTrue(career.transfer_offer('Second League::'+seller,len(other['rosters'][seller])-1,target.value,target.wage,3))
+        self.assertIn(target,career.players)
+        self.assertEqual(other['budgets'][seller],previous+target.value)
         career.simulate()
         self.assertEqual(len(career.other_leagues['Second League']['results']),2)
         with tempfile.TemporaryDirectory() as directory:

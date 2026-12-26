@@ -136,7 +136,13 @@ class Career:
 
     def transfer_offer(self,seller,index,fee,wage,years):
         if len(self.players)>=60:raise ValueError('Squad limit is 60 players')
-        pool=self.market if seller is None else self.rivals.get(seller)
+        external=None
+        if seller is not None and '::' in seller:
+            league,club=seller.split('::',1)
+            external=self.other_leagues.get(league)
+            if external is None or club not in external.get('rosters',{}):raise ValueError('Unknown seller')
+            seller=club
+        pool=self.market if seller is None else self.rivals.get(seller) if external is None else external['rosters'][seller]
         if pool is None or not 0<=index<len(pool):raise ValueError('Select an available player')
         p=pool[index]
         if not check_offer(p,fee,wage,years):
@@ -146,9 +152,13 @@ class Career:
             self.log('Transfer',f'{seller} refused to weaken the eligible squad');return False
         pool.pop(index);p.wage=wage;p.contract_years=years
         self.players.append(p);self.budget-=fee;self.ledger.append(('Transfer: '+p.name,-fee))
-        if seller is not None:self.rival_budgets[seller]+=fee
+        if external is not None:external['budgets'][seller]+=fee
+        elif seller is not None:self.rival_budgets[seller]+=fee
         self.log('Transfer',f'{p.name} joined from {seller or "free-agent pool"} for EUR {fee:,}')
         return True
+    def external_roster(self,league,club):
+        state=self.other_leagues[league]
+        return state.get('rosters',{}).get(club,[])
 
     def sell(self,index):
         if not 0<=index<len(self.players):raise ValueError('Select a squad player')
@@ -298,6 +308,8 @@ class Career:
                               'other_leagues':self.other_leagues})
         for state in self.other_leagues.values():
             state['standings']=standings(state['strengths']);state['results']=[]
+            for roster in state.get('rosters',{}).values():
+                for p in roster:p.age+=1;p.fitness=100;p.injury_weeks=0;p.contract_years=max(2,p.contract_years-1)
         self.season+=1;self.week=1;self.standings=standings(self.club_strengths);self.results=[];self.history=[]
         self.legacy_schedule=False;self.sessions=0
         expired=[p for p in self.players if p.contract_years<=1]
@@ -340,6 +352,8 @@ class Career:
         d['players']=[Player(**p) for p in d['players']]
         d['market']=[Player(**p) for p in d['market']]
         if 'rivals' in d:d['rivals']={n:[Player(**p) for p in roster] for n,roster in d['rivals'].items()}
+        for state in d.get('other_leagues',{}).values():
+            if 'rosters' in state:state['rosters']={n:[Player(**p) for p in roster] for n,roster in state['rosters'].items()}
         career=cls(**d);career.validate()
         return career
     def validate(self):
@@ -353,6 +367,7 @@ class Career:
             raise ValueError('Invalid career state')
         if set(self.rivals)-set(self.club_strengths) or self.club in self.rivals or set(self.rival_budgets)!=set(self.rivals):raise ValueError('Invalid rival clubs')
         all_players=self.players+self.market+[p for roster in self.rivals.values() for p in roster]
+        all_players += [p for state in self.other_leagues.values() for roster in state.get('rosters',{}).values() for p in roster]
         ids=[p.source_id for p in all_players if p.source_id]
         if len(set(ids))!=len(ids):raise ValueError('Duplicate player source identity')
         if any(not eligible(roster) for roster in self.rivals.values()):raise ValueError('Invalid rival lineup')
@@ -367,5 +382,9 @@ class Career:
             if any(type(v) is not int or not 1<=v<=100 for v in strengths.values()):raise ValueError('Invalid background strengths')
             if any(len(row)!=7 or row[0]!=min(self.week-1,len(fixtures(strengths))) for row in table.values()):raise ValueError('Invalid background standings')
             if len(results)!=min(self.week-1,len(fixtures(strengths)))*len(strengths)//2:raise ValueError('Invalid background results')
+            if 'rosters' in state:
+                if set(state['rosters'])!=set(strengths) or set(state['budgets'])!=set(strengths):raise ValueError('Invalid background rosters')
+                for roster in state['rosters'].values():
+                    if not eligible(roster):raise ValueError('Invalid background squad')
     @classmethod
     def load(cls,path):return cls.from_dict(json.loads(Path(path).read_text(encoding='utf-8')))
