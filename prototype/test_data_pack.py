@@ -3,13 +3,31 @@ from pathlib import Path
 from dataclasses import asdict
 from contextlib import closing
 from collections import Counter
-from data_pack import example_pack,parse_pack,start_career,load_pack
+from data_pack import example_pack,parse_pack,start_career,start_world_career,load_pack
 from api_football_import import convert,convert_with_fictional_model
 from engine import Career
 from storage import save_sqlite,load_career
 
 class DataPackTests(unittest.TestCase):
     def setUp(self):self.raw=example_pack()
+    def test_shared_world_save_and_season(self):
+        first=parse_pack(self.raw)
+        second_raw=example_pack();second_raw['league']='Second League'
+        for club in second_raw['clubs']:
+            club['id']='second-'+club['id']
+            for player in club['players']:player['id']='second-'+player['id']
+        second=parse_pack(second_raw)
+        career=start_world_career([first,second],first['league'],first['clubs'][0]['id'])
+        career.simulate()
+        self.assertEqual(len(career.other_leagues['Second League']['results']),2)
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'world.sqlite';save_sqlite(career,path)
+            loaded=load_career(path)
+            self.assertEqual(json.loads(json.dumps(asdict(career))),json.loads(json.dumps(asdict(loaded))))
+            self.assertEqual(career.simulate(),loaded.simulate())
+        for _ in range(4):career.simulate()
+        career.next_season()
+        self.assertFalse(career.other_leagues['Second League']['results'])
     def test_pack_selection_and_season(self):
         pack=parse_pack(self.raw)
         for c in pack['clubs']:
