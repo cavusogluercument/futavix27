@@ -22,6 +22,7 @@
 - Demo career starts in 2026/27; custom packs and existing saves retain their own season.
 - Match intelligence on Overview and Tactics uses the same expected-goals rates as match simulation.
 - Read-only tactical report highlights role mismatches, fitness, pressing risk and projected opponent advantage.
+- Source-traced seven-league 2026/27 OpenFootball catalog converter and separately importable clubs-only demo career pack generator. Rosters and finances in these demos are fictional.
 
 ## Next milestones
 1. Verify .NET core build and xUnit tests; unify desktop and C# simulation interfaces.

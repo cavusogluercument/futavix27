@@ -13,6 +13,8 @@ The game can initialize a new career using a normalized JSON data pack. The publ
 
 `prototype/openfootball_catalog.py` normalizes OpenFootball CC0 fixture snapshots for England, Germany, France, Italy, Spain, Netherlands and Türkiye into a source-traced JSON catalog. The raw files belong in `local-data/openfootball/2026-27/<country>/` using the filenames in `SOURCES`; this directory is ignored by Git. Run `python prototype/openfootball_catalog.py local-data/openfootball/2026-27 local-data/openfootball/2026-27/catalog.json` after downloading the seven source files. The catalog contains actual published club names and fixture pairings, but the upstream results can lag behind the calendar. It does not contain player rosters, simulation ratings, wages or budgets, and cannot be imported as a career pack. The current engine runs one league per career; a playable seven-league universe requires additional engine work and a separately verified roster source.
 
+To try the seven clubs-only leagues now, run `python prototype/catalog_to_demo_packs.py local-data/openfootball/2026-27/catalog.json local-data/openfootball/2026-27/demo-packs`. It produces seven independent, importable `.fxpack.json` files. Select one through Data hub. Each uses actual club names from the cited CC0 fixture source and **entirely fictional FUTAVIX players, ratings, wages, values and budgets**. The importer generates its own double round-robin fixtures; it does not reproduce the source calendar or historical results. These are playable prototypes, never real-squad 2026/27 databases. Refreshing a source snapshot and regenerating the packs may change the club list; an existing SQLite career retains its imported copy.
+
 ## Import from the UI
 
 1. Launch the desktop app and open Data hub.

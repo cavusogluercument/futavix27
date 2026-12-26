@@ -28,6 +28,8 @@ FUTAVIX 27 (FX27) is an independent football management simulation project inspi
 | Inbox | Persistent transfer, contract and injury activity |
 | Match intelligence | Read-only pre-match xG projection and tactical notes, updated from lineup, formation, pressing and tempo |
 
+Seven optional 2026/27 demo league packs can be generated from separately downloaded OpenFootball CC0 fixture sources using `prototype/openfootball_catalog.py` and `prototype/catalog_to_demo_packs.py` (instructions in [Data pack documentation](docs/DATA_PACKS.md)). Clubs use sourced names; **every player and financial/game rating is fictional**. Each pack starts a separate one-league career. Source fixtures and results are not imported into gameplay.
+
 ## Screenshots
 
 All images below are actual Qt application window captures from a deterministic demo career after one complete season and eight matches of the next, except Data hub, which shows a freshly initialized four-club fictional data pack. They are not mockups or screenshots of another game.
