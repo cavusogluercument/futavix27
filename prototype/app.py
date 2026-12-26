@@ -4,7 +4,7 @@ from pathlib import Path
 from PyQt5.QtWidgets import (QApplication,QMainWindow,QWidget,QLabel,QPushButton,QVBoxLayout,QHBoxLayout,QGridLayout,QTableWidget,QTableWidgetItem,QHeaderView,QComboBox,QSlider,QFrame,QFileDialog,QMessageBox,QInputDialog,QLineEdit,QSpinBox,QAbstractItemView,QSizePolicy)
 from PyQt5.QtCore import Qt,QTimer
 from PyQt5.QtGui import QPainter,QColor,QPen,QFont
-from engine import Career,FORMATIONS
+from engine import Career,FORMATIONS,fixtures as make_fixtures
 from storage import save_sqlite,load_career
 from data_pack import load_pack,load_pack_directory,start_career,start_world_career,parse_pack,example_pack
 NAV=['Overview','Squad','Tactics','Match centre','League','Transfers','Training','Finance','Career','Fixtures','Analytics','Data hub','Contracts','Medical','Rival clubs','Inbox']
@@ -251,16 +251,18 @@ class Window(QMainWindow):
     def fixtures(self):
         s=self.s;self.add(label(f'{len(s.schedule)} rounds · {len(s.club_strengths)} clubs · every pairing has one home and one away fixture. Legacy saves retain the old schedule.','sub'))
         controls=QWidget();cl=QHBoxLayout(controls);cl.setContentsMargins(0,0,0,0)
-        c=QComboBox();c.addItems(['Our matches','All league matches']);cl.addWidget(c);cl.addStretch();self.add(controls)
+        c=QComboBox();c.addItems(['Our matches','All league matches',*s.other_leagues]);cl.addWidget(c);cl.addStretch();self.add(controls)
         f,l=panel('Season schedule');self.add(f,1)
         def update():
             while l.count()>1:
                 item=l.takeAt(1)
                 if item.widget():
                     old=item.widget();old.setParent(None);old.deleteLater()
-            lookup={(r['week'],r['home']):r for r in s.results}
+            background=s.other_leagues.get(c.currentText())
+            rounds=make_fixtures(background['strengths']) if background else s.schedule
+            lookup={(r['week'],r['home']):r for r in (background['results'] if background else s.results)}
             rows=[]
-            for i,pairs in enumerate(s.schedule,1):
+            for i,pairs in enumerate(rounds,1):
                 for a,b in pairs:
                     if c.currentIndex()==0 and s.club not in (a,b):continue
                     r=lookup.get((i,a))
