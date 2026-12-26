@@ -122,6 +122,7 @@ class Window(QMainWindow):
         w=QWidget();l=QHBoxLayout(w);l.setContentsMargins(0,0,0,0);l.setSpacing(13);self.add(w,1);return l
     def overview(self):
         s=self.s;self.stats([('CLUB BALANCE',money(s.budget),'Available funds'),('SQUAD FITNESS',f'{sum(p.fitness for p in s.players)//len(s.players)}%','Squad average'),('LEAGUE POINTS',s.standings[s.club][6],f'{len(s.history)} matches played')])
+        self.preview_panel()
         l=self.gridpanels();f,x=panel('Next fixture');x.addWidget(label(s.next_pair[0] if s.next_pair else 'Season complete','section'));x.addWidget(label('VS' if s.next_pair else 'FINAL','big'));x.addWidget(label(s.next_pair[1] if s.next_pair else s.ranking[0][0],'section'));x.addWidget(label(f'{"Home" if s.home else "Away"} fixture' if s.next_pair else 'League champion','sub'));x.addWidget(btn('Prepare tactics',lambda:self.show_page(2),True));x.addStretch();l.addWidget(f,1)
         f,x=panel('Recent results');x.addWidget(table(['Week','Opponent','Venue','Our score'],[(r['week'],r['opponent'],r.get('venue','Home'),f"{r['home']} – {r['away']}") for r in s.history[-6:]]),1);l.addWidget(f,2)
     def squad(self):
@@ -144,8 +145,21 @@ class Window(QMainWindow):
         s=self.s;l=self.gridpanels();f,x=panel('Formation board');pitch=Pitch(s);x.addWidget(pitch,1);l.addWidget(f,2)
         f,x=panel('Team instructions');x.addWidget(label('Formation','sub'));combo=QComboBox();combo.addItems(['4-3-3','4-4-2','4-2-3-1']);combo.setCurrentText(s.formation);combo.currentTextChanged.connect(lambda v:(setattr(s,'formation',v),pitch.update()));x.addWidget(combo)
         for title,key in [('Press intensity','press'),('Tempo','tempo')]:
-            val=label(f'{title} · {getattr(s,key)}%','section');x.addWidget(val);slider=QSlider(Qt.Horizontal);slider.setRange(0,100);slider.setValue(getattr(s,key));slider.valueChanged.connect(lambda v,k=key,a=val,t=title:(setattr(s,k,v),a.setText(f'{t} · {v}%')));x.addWidget(slider)
+            val=label(f'{title} · {getattr(s,key)}%','section');x.addWidget(val);slider=QSlider(Qt.Horizontal);slider.setRange(0,100);slider.setValue(getattr(s,key));slider.valueChanged.connect(lambda v,k=key,a=val,t=title:(setattr(s,k,v),a.setText(f'{t} · {v}%')));x.addWidget(slider);slider.sliderReleased.connect(self.show_tactics_preview)
         x.addStretch();x.addWidget(label('Changes feed the simplified probability model.','sub'));l.addWidget(f,1)
+        combo.currentTextChanged.connect(lambda _:self.show_tactics_preview())
+        self.preview_panel()
+    def show_tactics_preview(self):
+        self.show_page(2)
+    def preview_panel(self):
+        try:report=self.s.match_preview()
+        except ValueError as error:
+            self.add(label(str(error),'sub'));return
+        if report is None:return
+        f,l=panel(f"Match intelligence · {report['venue']} vs {report['opponent']}")
+        l.addWidget(label(f"Projected xG  {report['xg_for']:.2f} – {report['xg_against']:.2f}   |   Starting XI fitness {report['fitness']}%",'section'))
+        l.addWidget(label('  •  '.join(report['notes']),'sub'))
+        self.add(f)
     def play(self):
         try:
             if self.s.finished:self.s.next_season();self.show_page(0)

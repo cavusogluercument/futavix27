@@ -1,8 +1,8 @@
-# FUTAVIX 27 — v0.4.0-alpha
+# FUTAVIX 27 — v0.5.0-alpha
 
 **Engineer Your Victory.** | Engineering-driven football management simulation
 
-FUTAVIX 27 (FX27) is an independent football management simulation project. This alpha contains an experimental offline desktop career lab and the previously developed, separate C#/.NET simulation core. The bundled teams and players are fictional test data. Authorized local data packs can now initialize a custom career.
+FUTAVIX 27 (FX27) is an independent football management simulation project inspired by the depth of classic football management games. This alpha contains an experimental offline desktop career lab and the previously developed, separate C#/.NET simulation core. The bundled teams and players are fictional test data. Authorized local data packs can initialize a custom career. New demo careers begin in the 2027/28 season; imported packs retain their specified starting season.
 
 ![FUTAVIX 27 — Overview](docs/screenshots/overview.png)
 
@@ -26,6 +26,7 @@ FUTAVIX 27 (FX27) is an independent football management simulation project. This
 | Medical | Injury timers, availability, recovery sessions and fit-lineup repair |
 | Rival clubs | Persistent opponent rosters, budget, AI selection and recruitment |
 | Inbox | Persistent transfer, contract and injury activity |
+| Match intelligence | Read-only pre-match xG projection and tactical notes, updated from lineup, formation, pressing and tempo |
 
 ## Screenshots
 
@@ -112,7 +113,7 @@ python -m unittest discover -s prototype -v
 python prototype/app.py --capture docs/screenshots
 ```
 
-Set `QT_QPA_PLATFORM=offscreen` for headless Qt execution. Tested in Linux offscreen mode: **45 Python tests passed**, covering engine, persistence, data-pack validation, synthetic API export conversion, club economy, transfers, contracts, injuries and three UI smoke tests across sixteen screens. Windows execution is not yet verified. Screenshots use the application itself via QWidget.grab.
+Set `QT_QPA_PLATFORM=offscreen` for headless Qt execution. The Python suite covers engine, persistence, data-pack validation, synthetic API export conversion, club economy, transfers, contracts, injuries, tactical projections and UI smoke tests across sixteen screens. Windows execution is not yet verified. Screenshots use the application itself via QWidget.grab.
 
 ## C# simulation core (existing Stage 2)
 

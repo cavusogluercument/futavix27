@@ -41,7 +41,7 @@ class CareerV02Tests(unittest.TestCase):
             self.assertTrue(all(v[0]==14 for v in s.standings.values()))
             self.assertEqual(sum(v[4] for v in s.standings.values()),sum(v[5] for v in s.standings.values()))
             s.next_season()
-        self.assertEqual(s.season,2029);self.assertEqual(s.week,1);self.assertEqual(s.players[0].age,age+3)
+        self.assertEqual(s.season,2030);self.assertEqual(s.week,1);self.assertEqual(s.players[0].age,age+3)
         self.assertEqual(len(s.archives),3);self.assertTrue(all(len(a['results'])==56 for a in s.archives))
         self.assertEqual(sum(v for _,v in s.ledger),s.budget)
     def test_early_season_transition_blocked(self):
