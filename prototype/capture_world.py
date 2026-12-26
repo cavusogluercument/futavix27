@@ -7,6 +7,7 @@ from data_pack import example_pack, parse_pack, start_world_career
 
 
 def main(directory):
+    app=QApplication([]);app.setStyle('Fusion');app.setStyleSheet(STYLE)
     packs=[]
     for index in range(7):
         raw=example_pack()
@@ -20,7 +21,6 @@ def main(directory):
     for _ in range(6):career.simulate()
     career.next_season()
     for _ in range(2):career.simulate()
-    app=QApplication([]);app.setStyle('Fusion');app.setStyleSheet(STYLE)
     window=Window(career);window.show()
     directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
     for index,name in ((4,'world-league'),(9,'world-fixtures'),(5,'world-transfers'),(8,'world-career')):
