@@ -4,7 +4,7 @@ from dataclasses import asdict
 from contextlib import closing
 from collections import Counter
 from data_pack import example_pack,parse_pack,start_career,load_pack
-from api_football_import import convert
+from api_football_import import convert,convert_with_fictional_model
 from engine import Career
 from storage import save_sqlite,load_career
 
@@ -81,3 +81,19 @@ class DataPackTests(unittest.TestCase):
         self.assertNotIn('photo',json.dumps(raw))
         settings['permission_confirmed']=False
         with self.assertRaises(ValueError):convert(exports,settings)
+    def test_provider_demo_converter_never_claims_real_ratings(self):
+        settings=dict(league='Synthetic 2026/27',season=2026,as_of='2026-12-26',
+                      permission_reference='Synthetic fixture',permission_confirmed=True)
+        exports=[]
+        for ci in range(2):
+            positions=['Goalkeeper']+['Defender']*4+['Midfielder']*4+['Attacker']*2
+            players=[dict(id=ci*100+i+1,name=f'Fixture Player {ci}-{i}',age=25,
+                          position=position,photo='do not copy') for i,position in enumerate(positions)]
+            exports.append(dict(errors=[],response=[dict(team=dict(id=ci+1,name=f'Club {ci}'),players=players)]))
+        raw=convert_with_fictional_model(exports,settings)
+        self.assertEqual(raw,convert_with_fictional_model(exports,settings))
+        self.assertIn('fictional model',raw['source']['name'])
+        self.assertNotIn('photo',json.dumps(raw))
+        self.assertEqual(len(parse_pack(raw)['clubs']),2)
+        settings['permission_confirmed']=False
+        with self.assertRaises(ValueError):convert_with_fictional_model(exports,settings)

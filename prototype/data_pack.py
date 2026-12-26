@@ -71,6 +71,19 @@ def load_pack(path):
     require(len(data)<=MAX_SIZE,'Data pack exceeds 8 MiB limit')
     return parse_pack(json.loads(data))
 
+def load_pack_directory(directory):
+    """Discover validated career packs without importing or altering a career."""
+    paths=sorted(Path(directory).glob('*.fxpack.json'))
+    require(bool(paths),'No .fxpack.json files found in the selected folder')
+    require(len(paths)<=50,'Folder contains more than 50 data packs')
+    packs=[];names=set()
+    for path in paths:
+        pack=load_pack(path)
+        require(pack['league'] not in names,'Duplicate league name: '+pack['league'])
+        names.add(pack['league'])
+        packs.append((path,pack))
+    return packs
+
 def start_career(pack,club_id):
     selected=next((c for c in pack['clubs'] if c['id']==club_id),None)
     require(selected is not None,'Unknown club id')

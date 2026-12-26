@@ -6,7 +6,7 @@ from PyQt5.QtCore import Qt,QTimer
 from PyQt5.QtGui import QPainter,QColor,QPen,QFont
 from engine import Career,FORMATIONS
 from storage import save_sqlite,load_career
-from data_pack import load_pack,start_career,parse_pack,example_pack
+from data_pack import load_pack,load_pack_directory,start_career,parse_pack,example_pack
 NAV=['Overview','Squad','Tactics','Match centre','League','Transfers','Training','Finance','Career','Fixtures','Analytics','Data hub','Contracts','Medical','Rival clubs','Inbox']
 FILES=['overview','squad','tactics','match-centre','league','transfers','training','finance','career','fixtures','analytics','data-hub','contracts','medical','rival-clubs','inbox']
 STYLE='''QWidget{background:#101923;color:#e8eff5;font-family:DejaVu Sans;font-size:13px}
@@ -287,7 +287,16 @@ class Window(QMainWindow):
             if path:
                 try:choose(load_pack(path))
                 except (OSError,ValueError,TypeError,KeyError) as e:QMessageBox.warning(self,'Data pack rejected',str(e))
-        l.addWidget(btn('Import local data pack',import_pack,True));l.addWidget(btn('Try fictional sample league',lambda:choose(parse_pack(example_pack()))));self.add(f)
+        def import_folder():
+            directory=QFileDialog.getExistingDirectory(self,'Choose league pack folder')
+            if not directory:return
+            try:
+                options=load_pack_directory(directory)
+                display=[f"{pack['league']} ({len(pack['clubs'])} clubs)" for _,pack in options]
+                selected,ok=QInputDialog.getItem(self,'Choose league','Start a career in',display,0,False)
+                if ok:choose(options[display.index(selected)][1])
+            except (OSError,ValueError,TypeError,KeyError) as e:QMessageBox.warning(self,'Data pack folder rejected',str(e))
+        l.addWidget(btn('Import league pack folder',import_folder,True));l.addWidget(btn('Import one data pack',import_pack));l.addWidget(btn('Try fictional sample league',lambda:choose(parse_pack(example_pack()))));self.add(f)
         f,l=panel('Current competition');ids=m.get('clubs',{})
         l.addWidget(table(['Club','Source ID','Model strength'],[(n,ids.get(n,'Built-in'),v) for n,v in s.club_strengths.items()]),1);self.add(f,1)
     def contracts(self):

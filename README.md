@@ -22,13 +22,14 @@ FUTAVIX 27 (FX27) is an independent football management simulation project inspi
 | Fixtures | Complete double round-robin schedule with results and filters |
 | Analytics | Win rate, goal difference and xG/xGA chart |
 | Data hub | Local data-pack import, source metadata, club selection and configurable 2–40 club leagues |
+| League folder selection | Validate and choose a league from a folder of separate career packs |
 | Contracts | Renewal offers, remaining seasons, expiry and sales |
 | Medical | Injury timers, availability, recovery sessions and fit-lineup repair |
 | Rival clubs | Persistent opponent rosters, budget, AI selection and recruitment |
 | Inbox | Persistent transfer, contract and injury activity |
 | Match intelligence | Read-only pre-match xG projection and tactical notes, updated from lineup, formation, pressing and tempo |
 
-Seven optional 2026/27 demo league packs can be generated from separately downloaded OpenFootball CC0 fixture sources using `prototype/openfootball_catalog.py` and `prototype/catalog_to_demo_packs.py` (instructions in [Data pack documentation](docs/DATA_PACKS.md)). Clubs use sourced names; **every player and financial/game rating is fictional**. Each pack starts a separate one-league career. Source fixtures and results are not imported into gameplay.
+Seven optional 2026/27 demo league packs can be generated from separately downloaded OpenFootball CC0 fixture sources using `prototype/openfootball_catalog.py` and `prototype/catalog_to_demo_packs.py` (instructions in [Data pack documentation](docs/DATA_PACKS.md)). Extract the pack archive into a folder and use **Data hub → Import league pack folder** to choose a league and club. Clubs use sourced names; **every player and financial/game rating is fictional**. Each pack starts a separate one-league career. Source fixtures and results are not imported into gameplay.
 
 ## Screenshots
 
